@@ -23,6 +23,13 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 <!-- auto:start — генерируется scripts/update_memory.py, не править вручную -->
 
+## 2026-11-09
+
+### CMDB-12 — Адаптация настроек под codex
+Статус: To Do
+
+- адаптация настроек под Codex. Объединены правила бэкенда в AGENTS.md, перенесены навыки и хуки Claude для Codex, настроены MCP Context7, Jira и Playwright. Обновлена документация проекта.  Проверки: quick_validate для двух навыков, разбор TOML/JSON, синтаксис и защитные сценарии хука, git diff --check. E2E не запускались: коммит содержит только документацию и настройки агента.
+
 ## 2026-11-08
 
 ### CMDB-11 — Синхронизация статусов задач в docs/memory.md с Jira
@@ -104,8 +111,8 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 ## Задачи без коммитов
 
-### CMDB-12 — Адаптация настроек под codex
-Статус: To Do
+### CMDB-13 — Настроить интеграцию Codex с Claude-Mem
+Статус: Done
 
 ### CMDB-5 — Модели и первая миграция Alembic по требованиям v0.2
 Статус: In Progress

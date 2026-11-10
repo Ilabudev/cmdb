@@ -46,5 +46,9 @@
   "CMDB-12": {
     "title": "Адаптация настроек под codex",
     "status": "To Do"
+  },
+  "CMDB-13": {
+    "title": "Настроить интеграцию Codex с Claude-Mem",
+    "status": "Done"
   }
 }
