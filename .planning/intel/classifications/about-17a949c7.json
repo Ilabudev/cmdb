@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/labudeviv/src/cmdb/docs/about.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "О проекте CMDB",
+  "summary": "Обзор назначения CMDB, пользователей, понятий, возможностей, границ MVP, технологий и текущего состояния каркаса со ссылками на основные документы.",
+  "scope": ["CMDB", "ИТ-инфраструктура", "CI", "информационные системы", "сетевые взаимодействия", "граф зависимостей", "MVP", "технологии", "состояние проекта"],
+  "cross_refs": ["requirements.md", "../README.md#работа-ии-агента-claude-code", "plan.md", "../README.md", "scenarios.md", "../AGENTS.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Обзорный документ для знакомства с проектом; цели, возможности и ограничения изложены кратко со ссылками на отдельные требования и план. Нет формального type/frontmatter или самостоятельного ADR."
+}

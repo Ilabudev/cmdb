@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/labudeviv/src/cmdb/docs/roadmap.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Roadmap CMDB",
+  "summary": "Сводка этапов D0–E9 и задач CMDB с работами, ссылками Jira и статусами; источники этапов и зависимостей — план, статусов — Jira.",
+  "scope": ["Discovery", "окружение", "модель данных", "миграции", "права", "CI", "связи", "граф", "шаблоны", "импорт", "API", "фронтенд", "приёмка", "Jira"],
+  "cross_refs": ["plan.md", "requirements.md", "scenarios.md", "CLAUDE.md", "AGENTS.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Производная сводка плана и статусов, а не самостоятельная спецификация или ADR. Технические формулировки находятся внутри таблиц работ. Статусы Jira относятся к связанным задачам; текст сам по себе не является результатом проверки реализации."
+}

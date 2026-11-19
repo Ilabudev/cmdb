@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/labudeviv/src/cmdb/docs/memory.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Журнал изменений",
+  "summary": "Автоматически формируемая история коммитов CMDB по датам и задачам Jira с правилами обновления и сохранёнными статусами задач.",
+  "scope": ["Git", "Jira", "история изменений", "генерация журналов", "статусы задач"],
+  "cross_refs": ["requirements.md", "scenarios.md", "../scripts/update_memory.py", "scripts/memory_tasks.json", "docs/plan.md", "docs/roadmap.md", "docs/progress.md", "docs/about.md", "README.md", "AGENTS.md", "CLAUDE.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Исторические записи описывают состояние на момент коммита; не являются новыми требованиями или доказательством текущего выполнения этапов. Источник генерируется скриптом, вручную не изменяется. Классификация выполнена основным агентом после остановки субагента из-за лимита использования."
+}

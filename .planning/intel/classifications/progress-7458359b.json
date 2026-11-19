@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/labudeviv/src/cmdb/docs/progress.md",
+  "type": "DOC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Progress CMDB",
+  "summary": "Сводка статусов задач Jira и числа коммитов текущей ветки Git, сгруппированная по этапам плана CMDB и внеплановым задачам.",
+  "scope": ["Jira", "Git", "статусы задач", "коммиты", "Discovery", "модель данных", "фронтенд", "эксплуатационные требования"],
+  "cross_refs": ["CLAUDE.md", "AGENTS.md", "docs/memory.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Сводка состояния, а не самостоятельные требования или архитектурное решение. Источник статусов прямо указан как Jira либо кэш; число коммитов относится к текущей ветке Git."
+}

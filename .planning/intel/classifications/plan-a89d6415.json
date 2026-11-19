@@ -1,0 +1,13 @@
+{
+  "source_path": "/home/labudeviv/src/cmdb/docs/plan.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "CMDB — план реализации MVP",
+  "summary": "План реализации MVP CMDB по этапам D0–E9 с техническими задачами, зависимостями, критериями готовности, ссылками FR/NFR и Jira.",
+  "scope": ["CMDB", "модель данных", "миграции", "аудит", "права", "CI", "информационные системы", "сетевые взаимодействия", "граф", "шаблоны", "импорт", "экспорт", "API", "фронтенд", "тестирование"],
+  "cross_refs": ["requirements.md", "scenarios.md", "../AGENTS.md", "CLAUDE.md", "AGENTS.md", "README.md"],
+  "locked": false,
+  "precedence": null,
+  "notes": "Документ является планом реализации, содержит критерии приёмки и элементы PRD, однако преобладают технические контракты: модели, API, схемы, протоколы, ограничения и NFR. Выбран SPEC по содержанию; формального type/frontmatter нет. Статус «черновик» не делает документ ADR."
+}
