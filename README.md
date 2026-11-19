@@ -5,6 +5,10 @@
 
 Требования: [docs/requirements.md](docs/requirements.md)
 
+Архитектура: [docs/architecture.md](docs/architecture.md)
+
+Проверки безопасности: [docs/security-checklist.md](docs/security-checklist.md)
+
 ## Структура
 
 ```
