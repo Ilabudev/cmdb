@@ -27,6 +27,13 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 <!-- auto:start — генерируется scripts/update_memory.py, не править вручную -->
 
+## 2026-11-19
+
+### CMDB-14 — Добавить журналы roadmap и progress для проекта
+Статус: Done
+
+- добавить журналы roadmap и progress. Добавлены автоматически обновляемые журналы этапов и задач. Roadmap строится из docs/plan.md и статусов Jira, progress группирует задачи по этапам и показывает число коммитов текущей ветки. Хук pre-commit обновляет оба журнала вместе с memory.md.  В плане и журналах отражён завершённый этап Discovery с подготовленными requirements.md и scenarios.md; открытые вопросы CMDB-2 сохранены.  Проверки: Playwright e2e — 2 пройдены; Ruff для scripts/update_memory.py — успешно; git diff --check — успешно. Общий Ruff бэкенда ранее выявил существующие замечания, pytest не завершился в предыдущем прогоне.
+
 ## 2026-11-10
 
 ### CMDB-13 — Настроить интеграцию Codex с Claude-Mem
@@ -121,9 +128,6 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
-
-### CMDB-14 — Добавить журналы roadmap и progress для проекта
-Статус: To Do
 
 ### CMDB-5 — Модели и первая миграция Alembic по требованиям v0.2
 Статус: In Progress

@@ -6,9 +6,9 @@
 
 | Статус | Задач |
 |---|---:|
-| Done | 10 |
+| Done | 11 |
 | In Progress | 2 |
-| To Do | 2 |
+| To Do | 1 |
 
 ## D0. Discovery (выполнено)
 
@@ -54,4 +54,4 @@
 | [CMDB-11](https://jira.ilabudev.ru/browse/CMDB-11) — Синхронизация статусов задач в docs/memory.md с Jira | Done | 3 |
 | [CMDB-12](https://jira.ilabudev.ru/browse/CMDB-12) — Адаптация настроек под codex | To Do | 1 |
 | [CMDB-13](https://jira.ilabudev.ru/browse/CMDB-13) — Настроить интеграцию Codex с Claude-Mem | Done | 1 |
-| [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | To Do | 0 |
+| [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | Done | 1 |
