@@ -50,5 +50,9 @@
   "CMDB-13": {
     "title": "Настроить интеграцию Codex с Claude-Mem",
     "status": "Done"
+  },
+  "CMDB-14": {
+    "title": "Добавить журналы roadmap и progress для проекта",
+    "status": "To Do"
   }
 }

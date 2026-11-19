@@ -23,13 +23,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MEMORY = ROOT / "docs" / "memory.md"
+ROADMAP = ROOT / "docs" / "roadmap.md"
+PROGRESS = ROOT / "docs" / "progress.md"
+PLAN = ROOT / "docs" / "plan.md"
 TASKS = ROOT / "scripts" / "memory_tasks.json"
 
 JIRA_URL = os.environ.get("JIRA_URL", "https://jira.ilabudev.ru").rstrip("/")
 JIRA_PROJECT = "CMDB"
 JIRA_TIMEOUT = 5  # секунд; хук не должен заметно задерживать коммит
 
-AUTO_START = "<!-- auto:start — генерируется scripts/update_memory.py, не править вручную -->"
+AUTO_START = (
+    "<!-- auto:start — генерируется scripts/update_memory.py, не править вручную -->"
+)
 AUTO_END = "<!-- auto:end -->"
 
 # Разделители вывода git log: поля — 0x1f, записи — 0x1e.
@@ -89,7 +94,8 @@ def fetch_jira_tasks() -> dict[str, dict[str, str]] | None:
     token = os.environ.get("JIRA_PERSONAL_TOKEN")
     if not token:
         print(
-            "предупреждение: JIRA_PERSONAL_TOKEN не задан, статусы взяты из кэша", file=sys.stderr
+            "предупреждение: JIRA_PERSONAL_TOKEN не задан, статусы взяты из кэша",
+            file=sys.stderr,
         )
         return None
     tasks: dict[str, dict[str, str]] = {}
@@ -106,7 +112,10 @@ def fetch_jira_tasks() -> dict[str, dict[str, str]] | None:
             )
             request = urllib.request.Request(
                 f"{JIRA_URL}/rest/api/2/search?{query}",
-                headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/json",
+                },
             )
             with urllib.request.urlopen(request, timeout=JIRA_TIMEOUT) as response:
                 data = json.load(response)
@@ -121,7 +130,10 @@ def fetch_jira_tasks() -> dict[str, dict[str, str]] | None:
                 return tasks
     except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as exc:
         # Токен в сообщение не попадает: печатаем только тип и текст ошибки.
-        print(f"предупреждение: Jira недоступна ({exc}), статусы взяты из кэша", file=sys.stderr)
+        print(
+            f"предупреждение: Jira недоступна ({exc}), статусы взяты из кэша",
+            file=sys.stderr,
+        )
         return None
 
 
@@ -157,7 +169,10 @@ def render(commits: list[dict], tasks: dict[str, dict[str, str]]) -> str:
                 if "status" in task:
                     lines += [f"Статус: {task['status']}", ""]
                 else:
-                    print(f"предупреждение: нет задачи {key} в {TASKS.name}", file=sys.stderr)
+                    print(
+                        f"предупреждение: нет задачи {key} в {TASKS.name}",
+                        file=sys.stderr,
+                    )
                     lines.append("")
             # Внутри задачи: новые коммиты выше.
             for c in reversed(by_date[date][key]):
@@ -169,7 +184,9 @@ def render(commits: list[dict], tasks: dict[str, dict[str, str]]) -> str:
 
     # Задачи из memory_tasks.json, по которым ещё нет коммитов.
     with_commits = {c["key"] for c in commits}
-    pending = sorted((k for k in tasks if k not in with_commits), key=issue_number, reverse=True)
+    pending = sorted(
+        (k for k in tasks if k not in with_commits), key=issue_number, reverse=True
+    )
     if pending:
         lines += [f"## {NO_COMMITS}", ""]
         for key in pending:
@@ -180,6 +197,132 @@ def render(commits: list[dict], tasks: dict[str, dict[str, str]]) -> str:
                 "",
             ]
     return "\n".join(lines).rstrip("\n")
+
+
+def plan_stages() -> list[tuple[str, str, list[tuple[str, str, str]]]]:
+    """Читает этапы и задачи из таблиц плана, не дублируя план вручную."""
+    stages = []
+    stage = None
+    items = []
+    for line in PLAN.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^## ([DE]\d+)\. (.+)$", line)
+        if match:
+            if stage:
+                stages.append((*stage, items))
+            stage = match.group(1), match.group(2)
+            items = []
+        elif stage and stage[0] in {"D0", "E0"} and line.startswith("| CMDB-"):
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if len(cells) == 2:
+                items.append((cells[0], cells[1], cells[0]))
+        elif stage and line.startswith("| E"):
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if len(cells) >= 6 and re.fullmatch(r"E\d+\.\d+", cells[0]):
+                items.append((cells[0], cells[1], cells[5]))
+    if stage:
+        stages.append((*stage, items))
+    return stages
+
+
+def render_roadmap(tasks: dict[str, dict[str, str]]) -> str:
+    lines = [
+        "# Roadmap CMDB",
+        "",
+        "Источник этапов и зависимостей — [план](plan.md); статусов — Jira.",
+        "",
+    ]
+    for code, title, items in plan_stages():
+        lines += [f"## {code}. {title}", ""]
+        if not items:
+            lines += ["Подробности — в плане.", ""]
+            continue
+        lines += ["| Задача | Работа | Jira | Статус |", "|---|---|---|---|"]
+        for item_id, work, jira in items:
+            keys = re.findall(r"CMDB-\d+", jira)
+            refs = (
+                ", ".join(
+                    f"[{key}](https://jira.ilabudev.ru/browse/{key})" for key in keys
+                )
+                or "—"
+            )
+            statuses = (
+                ", ".join(
+                    tasks.get(key, {}).get("status", "нет в кэше") for key in keys
+                )
+                or "не заведена"
+            )
+            lines.append(
+                f"| {item_id} | {work.replace('|', '&#124;')} | {refs} | {statuses} |"
+            )
+        lines.append("")
+    return "\n".join(lines).rstrip()
+
+
+def render_progress(commits: list[dict], tasks: dict[str, dict[str, str]]) -> str:
+    counts = defaultdict(int)
+    for task in tasks.values():
+        counts[task.get("status", "Неизвестно")] += 1
+    committed = defaultdict(int)
+    for commit in commits:
+        if commit["key"] != NO_TASK:
+            committed[commit["key"]] += 1
+    lines = [
+        "# Progress CMDB",
+        "",
+        "Статусы — Jira (при недоступности — кэш); коммиты — текущая ветка Git.",
+        "",
+        "## Сводка",
+        "",
+        "| Статус | Задач |",
+        "|---|---:|",
+    ]
+    for status, count in sorted(counts.items()):
+        lines.append(f"| {status} | {count} |")
+    linked = set()
+    for stage, title, items in plan_stages():
+        by_key = defaultdict(list)
+        for item_id, _, jira in items:
+            for key in re.findall(r"CMDB-\d+", jira):
+                by_key[key].append(item_id)
+        if not by_key:
+            continue
+        lines += [
+            "",
+            f"## {stage}. {title}",
+            "",
+            "| Jira | Пункты плана | Статус | Коммитов |",
+            "|---|---|---|---:|",
+        ]
+        for key in sorted(by_key, key=issue_number):
+            linked.add(key)
+            task = tasks.get(key)
+            label = f"[{key}](https://jira.ilabudev.ru/browse/{key})"
+            if task:
+                label += f" — {task['title']}"
+            points = ", ".join(by_key[key]) if stage not in {"D0", "E0"} else "—"
+            status = task["status"] if task else "нет в кэше"
+            lines.append(f"| {label} | {points} | {status} | {committed[key]} |")
+    unlinked = sorted(tasks.keys() - linked, key=issue_number)
+    if unlinked:
+        lines += [
+            "",
+            "## Вне плана",
+            "",
+            "| Jira | Статус | Коммитов |",
+            "|---|---|---:|",
+        ]
+        for key in unlinked:
+            lines.append(
+                f"| [{key}](https://jira.ilabudev.ru/browse/{key}) — {tasks[key]['title']} | {tasks[key]['status']} | {committed[key]} |"
+            )
+    return "\n".join(lines).rstrip()
+
+
+def update_generated(path: Path, body: str) -> None:
+    new = body + "\n"
+    if not path.exists() or path.read_text(encoding="utf-8") != new:
+        path.write_text(new, encoding="utf-8")
+        print(f"{path.relative_to(ROOT)} обновлён")
 
 
 def main() -> int:
@@ -195,11 +338,14 @@ def main() -> int:
         if fresh:
             tasks = fresh
             save_tasks(tasks)
-    body = render(git_log(), tasks)
+    commits = git_log()
+    body = render(commits, tasks)
     new = f"{head}{AUTO_START}\n\n{body}\n\n{AUTO_END}{tail}"
     if new != text:
         MEMORY.write_text(new, encoding="utf-8")
         print(f"{MEMORY.relative_to(ROOT)} обновлён")
+    update_generated(ROADMAP, render_roadmap(tasks))
+    update_generated(PROGRESS, render_progress(commits, tasks))
     return 0
 
 

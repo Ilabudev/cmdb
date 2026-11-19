@@ -58,6 +58,9 @@ npm run dev | npm run build | npm run gen:api   # gen:api — типы из Open
 
 ## Коммиты и Jira
 
+- `docs/roadmap.md` и `docs/progress.md` генерируются вместе с `docs/memory.md` скриптом
+  `python3 scripts/update_memory.py` из плана, Jira и истории Git; вручную их не править.
+
 - Заголовок каждого коммита начинается с ключа задачи Jira (проект CMDB), затем conventional commit:
   `CMDB-3 chore: начальный каркас проекта`. Тип (`feat`, `fix`, `chore`…) — английский, описание — русское.
 - Не добавлять в сообщение коммита строку `Co-Authored-By` (в том числе про Claude).

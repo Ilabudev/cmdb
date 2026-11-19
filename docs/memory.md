@@ -1,5 +1,9 @@
 # Журнал изменений
 
+Этап Discovery выполнен: подготовлены [требования v0.2](requirements.md) и
+[сценарии приёмки v0.2](scenarios.md). Открытые вопросы требований остаются в работе
+по задаче CMDB-2; история коммитов и статус Jira приведены ниже.
+
 Хронология изменений проекта: новые записи сверху. Журнал **генерируется автоматически** из истории
 git скриптом [scripts/update_memory.py](../scripts/update_memory.py); группировка — по дате и ключу
 задачи Jira (проект CMDB), текст записи — из заголовка и тела сообщения коммита.
@@ -22,6 +26,13 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Ручное обновление: `python3 scripts/update_memory.py`.
 
 <!-- auto:start — генерируется scripts/update_memory.py, не править вручную -->
+
+## 2026-11-10
+
+### CMDB-13 — Настроить интеграцию Codex с Claude-Mem
+Статус: Done
+
+- статус задачи CMDB-13 в журнале — Done
 
 ## 2026-11-09
 
@@ -111,8 +122,8 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 ## Задачи без коммитов
 
-### CMDB-13 — Настроить интеграцию Codex с Claude-Mem
-Статус: Done
+### CMDB-14 — Добавить журналы roadmap и progress для проекта
+Статус: To Do
 
 ### CMDB-5 — Модели и первая миграция Alembic по требованиям v0.2
 Статус: In Progress

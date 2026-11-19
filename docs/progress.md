@@ -1,0 +1,57 @@
+# Progress CMDB
+
+Статусы — Jira (при недоступности — кэш); коммиты — текущая ветка Git.
+
+## Сводка
+
+| Статус | Задач |
+|---|---:|
+| Done | 10 |
+| In Progress | 2 |
+| To Do | 2 |
+
+## D0. Discovery (выполнено)
+
+| Jira | Пункты плана | Статус | Коммитов |
+|---|---|---|---:|
+| [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) — Проработка требований для CMDB | — | In Progress | 0 |
+
+## E0. Основа (сделано)
+
+| Jira | Пункты плана | Статус | Коммитов |
+|---|---|---|---:|
+| [CMDB-1](https://jira.ilabudev.ru/browse/CMDB-1) — Подготовка окружения | — | Done | 1 |
+| [CMDB-3](https://jira.ilabudev.ru/browse/CMDB-3) — Подключение к gitlab | — | Done | 1 |
+| [CMDB-4](https://jira.ilabudev.ru/browse/CMDB-4) — Уточнение CLAUDE.md проекта | — | Done | 3 |
+| [CMDB-6](https://jira.ilabudev.ru/browse/CMDB-6) — Переименовать CLAUDE.md в AGENTS.md | — | Done | 3 |
+| [CMDB-7](https://jira.ilabudev.ru/browse/CMDB-7) — Подключить MCP Playwright и настроить e2e-тесты (Playwright) | — | Done | 3 |
+| [CMDB-8](https://jira.ilabudev.ru/browse/CMDB-8) — Skill e2e-before-commit: запуск e2e-тестов перед git commit | — | Done | 1 |
+| [CMDB-9](https://jira.ilabudev.ru/browse/CMDB-9) — Доработка ДЗ 1 по итогам замечаний проверяющего | — | Done | 14 |
+
+## E1. Модель данных и первая миграция
+
+| Jira | Пункты плана | Статус | Коммитов |
+|---|---|---|---:|
+| [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) — Модели и первая миграция Alembic по требованиям v0.2 | E1.1, E1.2, E1.3, E1.4, E1.5, E1.6 | In Progress | 0 |
+
+## E8. Фронтенд
+
+| Jira | Пункты плана | Статус | Коммитов |
+|---|---|---|---:|
+| [CMDB-7](https://jira.ilabudev.ru/browse/CMDB-7) — Подключить MCP Playwright и настроить e2e-тесты (Playwright) | E8.12 | Done | 3 |
+
+## E9. Эксплуатационные требования и приёмка
+
+| Jira | Пункты плана | Статус | Коммитов |
+|---|---|---|---:|
+| [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) — Проработка требований для CMDB | E9.5, E9.6 | In Progress | 0 |
+
+## Вне плана
+
+| Jira | Статус | Коммитов |
+|---|---|---:|
+| [CMDB-10](https://jira.ilabudev.ru/browse/CMDB-10) — Автоматическое обновление docs/memory.md (скрипт по git log + pre-commit хук) | Done | 6 |
+| [CMDB-11](https://jira.ilabudev.ru/browse/CMDB-11) — Синхронизация статусов задач в docs/memory.md с Jira | Done | 3 |
+| [CMDB-12](https://jira.ilabudev.ru/browse/CMDB-12) — Адаптация настроек под codex | To Do | 1 |
+| [CMDB-13](https://jira.ilabudev.ru/browse/CMDB-13) — Настроить интеграцию Codex с Claude-Mem | Done | 1 |
+| [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | To Do | 0 |

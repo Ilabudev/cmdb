@@ -150,6 +150,14 @@ npm run dev        # http://localhost:5173, /api проксируется на :
 
 ### Журнал изменений
 
+Текущий план по этапам и задачам — [roadmap](docs/roadmap.md), статусы Jira и число
+коммитов по этапам плана — [progress](docs/progress.md). Задачи вне плана там показаны отдельно.
+Завершённый этап Discovery и его результаты описаны в [плане](docs/plan.md).
+Оба файла генерируются вместе с журналом
+изменений из [docs/plan.md](docs/plan.md), Jira и истории текущей ветки Git командой
+`python3 scripts/update_memory.py` и хуком перед коммитом. При недоступной Jira используется
+кэш задач; вручную сгенерированные файлы не редактируют.
+
 [docs/memory.md](docs/memory.md) генерируется из истории git скриптом
 [scripts/update_memory.py](scripts/update_memory.py); вручную его не правят. Хук
 [.githooks/pre-commit](.githooks/pre-commit) перед каждым коммитом обновляет журнал и добавляет его в коммит.

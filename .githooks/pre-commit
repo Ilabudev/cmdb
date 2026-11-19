@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# pre-commit: обновляет журнал docs/memory.md из истории git и статусов задач Jira (кэш
-# scripts/memory_tasks.json) и добавляет оба файла в коммит.
+# pre-commit: обновляет журналы из истории git и статусов задач Jira.
 # Хеш создаваемого коммита неизвестен заранее, поэтому он попадёт в журнал со следующим коммитом.
 # Сбой генерации не блокирует коммит: печатаем предупреждение и идём дальше.
 root=$(git rev-parse --show-toplevel) || exit 0
@@ -10,4 +9,4 @@ if ! python3 scripts/update_memory.py; then
   echo "pre-commit: не удалось обновить docs/memory.md, коммит продолжается без него" >&2
   exit 0
 fi
-git add docs/memory.md scripts/memory_tasks.json
+git add docs/memory.md docs/roadmap.md docs/progress.md scripts/memory_tasks.json
