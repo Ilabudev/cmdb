@@ -29,6 +29,11 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 ## 2026-11-19
 
+### CMDB-15 — Добавить документацию архитектуры и чек-лист безопасности
+Статус: Done
+
+- добавить архитектуру и чек-лист безопасности
+
 ### CMDB-14 — Добавить журналы roadmap и progress для проекта
 Статус: Done
 
@@ -129,9 +134,6 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
-
-### CMDB-15 — Добавить документацию архитектуры и чек-лист безопасности
-Статус: To Do
 
 ### CMDB-5 — Модели и первая миграция Alembic по требованиям v0.2
 Статус: In Progress
