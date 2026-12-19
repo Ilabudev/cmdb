@@ -7,7 +7,7 @@
 | Статус | Задач |
 |---|---:|
 | Done | 13 |
-| In Progress | 1 |
+| In Progress | 2 |
 | To Do | 3 |
 
 ## D0. Discovery (выполнено)
@@ -51,4 +51,5 @@
 | [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | Done | 2 |
 | [CMDB-15](https://jira.ilabudev.ru/browse/CMDB-15) — Добавить документацию архитектуры и чек-лист безопасности | Done | 2 |
 | [CMDB-16](https://jira.ilabudev.ru/browse/CMDB-16) — Подключить GSD Core и согласовать существующую документацию проекта | To Do | 1 |
-| [CMDB-17](https://jira.ilabudev.ru/browse/CMDB-17) — Разработать дизайн-систему интерфейса CMDB | To Do | 0 |
+| [CMDB-17](https://jira.ilabudev.ru/browse/CMDB-17) — Разработать дизайн-систему интерфейса CMDB | In Progress | 1 |
+| [CMDB-18](https://jira.ilabudev.ru/browse/CMDB-18) — Разработать продуктовую стратегию CMDB | To Do | 0 |
