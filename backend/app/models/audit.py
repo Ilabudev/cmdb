@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 
 from sqlalchemy import BigInteger, DateTime, Index, String, func
@@ -17,6 +18,9 @@ class AuditEvent(Base):
     action: Mapped[str] = mapped_column(String(16))  # create | update | delete | restore
     # {"field": {"old": ..., "new": ...}}
     changes: Mapped[dict] = mapped_column(JSONB, default=dict)
+    import_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     actor: Mapped[str] = mapped_column(String(255), index=True)
     source: Mapped[str] = mapped_column(String(16))  # ui | api | import
-    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

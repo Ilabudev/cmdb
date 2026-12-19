@@ -40,3 +40,11 @@ def test_attribute_validation():
 @pytest.mark.parametrize("code,name,icon,schema", CI_TYPES)
 def test_seed_schemas_are_valid(code, name, icon, schema):
     check_schema(schema)
+
+
+@pytest.mark.parametrize("ports", [["65536"], ["500-100"], ["443", "443"]])
+def test_invalid_flow_ports(ports):
+    from app.services.attributes import validate_network_flow
+
+    with pytest.raises(AttributeValidationError):
+        validate_network_flow({"rules": [{"protocol": "tcp", "port": port} for port in ports]})

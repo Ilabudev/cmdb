@@ -6,11 +6,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, SoftDeleted, Timestamped
 
+# Фиксированный ID системного типа нужен предикату частичного индекса PostgreSQL.
+MEMBER_OF_ID = -1
+
 
 class RelationType(Base, Timestamped):
     __tablename__ = "relation_types"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    __table_args__ = (
+        CheckConstraint(f"(id = {MEMBER_OF_ID}) = (code = 'member_of')", name="member_of_id"),
+    )
+    attribute_schema: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     code: Mapped[str] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(String(255))  # «работает на»
     reverse_name: Mapped[str] = mapped_column(String(255))  # «хостит»
@@ -25,6 +32,12 @@ class Relation(Base, Timestamped, SoftDeleted):
 
     __tablename__ = "relations"
     __table_args__ = (
+        Index(
+            "uq_member_of_source_alive",
+            "source_id",
+            unique=True,
+            postgresql_where=text(f"type_id = {MEMBER_OF_ID} AND deleted_at IS NULL"),
+        ),
         CheckConstraint("source_id <> target_id", name="no_self_link"),
         Index(
             "uq_relations_alive",
@@ -38,6 +51,10 @@ class Relation(Base, Timestamped, SoftDeleted):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     type_id: Mapped[int] = mapped_column(ForeignKey("relation_types.id"))
+    template_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("relation_templates.id"), index=True
+    )
     source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cis.id"), index=True)
     target_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cis.id"), index=True)
+    attributes: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     description: Mapped[str | None] = mapped_column(Text)

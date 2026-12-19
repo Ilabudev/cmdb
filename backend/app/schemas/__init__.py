@@ -105,6 +105,7 @@ class RelationTypeOut(ORM):
 
 
 class RelationIn(BaseModel):
+    attributes: dict = Field(default_factory=dict)
     type_id: int
     source_id: uuid.UUID
     target_id: uuid.UUID
@@ -112,6 +113,8 @@ class RelationIn(BaseModel):
 
 
 class RelationOut(ORM):
+    template_id: uuid.UUID | None
+    attributes: dict
     id: uuid.UUID
     type_id: int
     source_id: uuid.UUID

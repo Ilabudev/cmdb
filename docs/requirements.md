@@ -74,81 +74,16 @@ erDiagram
     RELATION_TYPE ||--o{ RELATION_TEMPLATE : "типизирует"
     CI ||--o{ RELATION_TEMPLATE : "target (одна цель)"
     RELATION_TEMPLATE ||--o{ TEMPLATE_VERSION : "версии"
+    RELATION_TEMPLATE |o--o{ RELATION : "по шаблону создана связь"
     TEMPLATE_VERSION ||..o{ RELATION : "ссылка в rules[] (JSONB)"
     CI ||..o{ AUDIT_EVENT : "история"
     RELATION ||..o{ AUDIT_EVENT : "история"
-
-    CI_TYPE {
-        int id PK
-        string code UK "server, vm, information_system, ..."
-        string name
-        jsonb attribute_schema "JSON Schema атрибутов"
-        bool is_system
-    }
-    CI {
-        uuid id PK
-        int type_id FK
-        string name "уникально в типе; у vm — DNS-имя"
-        string itsm_key UK "ключ ITSM, необязателен, уникален среди живых"
-        enum status "planned|active|maintenance|decommissioned"
-        string owner "контакт для оповещений"
-        string_array tags
-        jsonb attributes "по схеме типа"
-        timestamp deleted_at "мягкое удаление"
-    }
-    IS_EDITOR {
-        uuid is_id FK "CI типа information_system"
-        string username "preferred_username"
-        string created_by
-        timestamp created_at
-    }
-    RELATION_TYPE {
-        int id PK
-        string code UK "runs_on, network_flow, ..."
-        string name "работает на"
-        string reverse_name "хостит"
-        jsonb allowed_pairs "пары типов CI"
-        jsonb attribute_schema "JSON Schema атрибутов связи"
-        bool propagates_impact
-    }
-    RELATION {
-        uuid id PK
-        int type_id FK
-        uuid source_id FK
-        uuid target_id FK
-        string description "общий комментарий"
-        jsonb attributes "по схеме типа связи"
-        timestamp deleted_at
-    }
-    RELATION_TEMPLATE {
-        uuid id PK
-        string name
-        string description
-        int type_id FK "в MVP только network_flow"
-        uuid target_id FK
-        bool deprecated
-        string created_by
-        timestamp deleted_at
-    }
-    TEMPLATE_VERSION {
-        uuid template_id FK
-        int version "неизменяемая"
-        jsonb attributes "rules[]"
-        string created_by
-        timestamp created_at
-    }
-    AUDIT_EVENT {
-        bigint id PK
-        string entity "ci|relation|ci_type|relation_type|template|is_editor"
-        string entity_id
-        string action "create|update|delete|restore"
-        jsonb changes "diff было-стало"
-        string actor
-        string source "ui|api|import|template"
-        uuid import_id "общий для файла импорта"
-        timestamp at
-    }
 ```
+
+У связи может быть один шаблон создания. Если связь создана без шаблона, ссылка пуста.
+Один шаблон может использоваться для создания нескольких связей. Применение шаблона
+к уже существующей связи не меняет её шаблон создания: источник добавленных правил
+учитывается отдельно в `rules[]`.
 
 Пунктир — логическая связь без внешнего ключа: `allowed_pairs` ссылается на `code` типов
 внутри JSONB, `audit_events` — на любую сущность по паре (`entity`, `entity_id`),
@@ -305,6 +240,7 @@ flowchart LR
 - Обновление до новой версии — явное действие с предварительным просмотром.
 - «Снять применение» удаляет правила `source=template` выбранной версии; шаблон помечается
   устаревшим (`deprecated`) — применять нельзя, но остаётся.
+- Шаблон нельзя удалить, пока он указан как шаблон создания живой связи.
 - Шаблон (версию) нельзя удалить, пока на неё есть ссылки в правилах.
 - Шаблоны видят все; создаёт и применяет editor/admin, правит и удаляет создатель и admin.
 

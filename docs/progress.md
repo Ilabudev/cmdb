@@ -50,4 +50,4 @@
 | [CMDB-13](https://jira.ilabudev.ru/browse/CMDB-13) — Настроить интеграцию Codex с Claude-Mem | Done | 1 |
 | [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | Done | 2 |
 | [CMDB-15](https://jira.ilabudev.ru/browse/CMDB-15) — Добавить документацию архитектуры и чек-лист безопасности | Done | 2 |
-| [CMDB-16](https://jira.ilabudev.ru/browse/CMDB-16) — Подключить GSD Core и согласовать существующую документацию проекта | To Do | 0 |
+| [CMDB-16](https://jira.ilabudev.ru/browse/CMDB-16) — Подключить GSD Core и согласовать существующую документацию проекта | To Do | 1 |

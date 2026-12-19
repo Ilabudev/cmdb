@@ -1,3 +1,4 @@
+import uuid
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,7 @@ def record(
     action: str,
     actor: str,
     changes: dict | None = None,
+    import_id: uuid.UUID | None = None,
     source: str = "api",
 ) -> None:
     """Добавляет событие в текущую транзакцию — коммитится вместе с изменением."""
@@ -29,6 +31,7 @@ def record(
             entity=entity,
             entity_id=str(entity_id),
             action=action,
+            import_id=import_id,
             changes=changes or {},
             actor=actor,
             source=source,

@@ -53,11 +53,24 @@ cd backend
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[dev]'
 docker compose up -d db keycloak
-alembic revision --autogenerate -m init   # только первый раз
 alembic upgrade head && python -m app.seed
 uvicorn app.main:app --reload
 pytest
 ```
+
+Полный прогон backend-тестов (NFR-8) из корня репозитория:
+
+```bash
+./scripts/test_backend.sh                 # все тесты
+./scripts/test_backend.sh -q -k fixture   # выборочный прогон
+```
+
+Скрипт запускает чистую PostgreSQL 16 на случайном локальном порту, применяет миграции
+и сид через общую фикстуру и удаляет контейнер после прогона. Фикстуры `db` и
+`api_client` откатывают изменения после каждого теста, включая вызовы `commit()` в API.
+Обычный `pytest` без `CMDB_TEST_DATABASE_URL` запускает модульные тесты и пропускает
+интеграционные. Для самостоятельно запущенной отдельной тестовой БД можно указать
+`CMDB_TEST_DATABASE_URL`; фикстура применит миграции и сид к указанной БД.
 
 Для работы без Keycloak: `CMDB_AUTH_DISABLED=true` — все запросы выполняются от `dev` с ролью admin.
 

@@ -41,6 +41,12 @@ class CI(Base, Timestamped, SoftDeleted):
             unique=True,
             postgresql_where=text("deleted_at IS NULL"),
         ),
+        Index(
+            "uq_cis_itsm_key_alive",
+            "itsm_key",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
         Index("ix_cis_attributes", "attributes", postgresql_using="gin"),
         Index("ix_cis_tags", "tags", postgresql_using="gin"),
     )
@@ -53,6 +59,10 @@ class CI(Base, Timestamped, SoftDeleted):
         default=CIStatus.ACTIVE,
         index=True,
     )
+    itsm_key: Mapped[str | None] = mapped_column(String(255))
+    version: Mapped[int] = mapped_column(server_default=text("1"))
+    __mapper_args__ = {"version_id_col": version}
+
     owner: Mapped[str | None] = mapped_column(String(255), index=True)
     description: Mapped[str | None] = mapped_column(Text)
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(64)), server_default=text("'{}'"))

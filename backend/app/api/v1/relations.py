@@ -11,6 +11,11 @@ from app.core.security import Role, User, require
 from app.models import CI, Relation, RelationType
 from app.schemas import RelationIn, RelationOut, RelationTypeIn, RelationTypeOut
 from app.services import audit
+from app.services.attributes import (
+    AttributeValidationError,
+    validate_attributes,
+    validate_network_flow,
+)
 
 router = APIRouter(tags=["relations"])
 
@@ -69,11 +74,26 @@ async def create_relation(
     if data.source_id == data.target_id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Self-link is not allowed")
     pair = {"source": source.type.code, "target": target.type.code}
-    if rtype.allowed_pairs and pair not in rtype.allowed_pairs:
+    allowed = not rtype.allowed_pairs or pair in rtype.allowed_pairs
+    if rtype.code == "member_of":
+        allowed = (
+            source.type.code != "information_system" and target.type.code == "information_system"
+        )
+    if not allowed:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             f"{rtype.code} is not allowed between {pair['source']} and {pair['target']}",
         )
+    try:
+        validate_attributes(rtype.attribute_schema, data.attributes)
+        if rtype.code == "network_flow":
+            validate_network_flow(data.attributes)
+            if any(rule["source"] == "template" for rule in data.attributes["rules"]):
+                raise AttributeValidationError(
+                    {"rules": "Источник template задаётся при применении шаблона"}
+                )
+    except AttributeValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
     rel = Relation(**data.model_dump(), created_by=user.username, updated_by=user.username)
     session.add(rel)
     try:
