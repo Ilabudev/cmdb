@@ -23,13 +23,13 @@
 
 | Задача | Работа | Jira | Статус |
 |---|---|---|---|
-| E1.1 | Модели CI, CIType: `itsm_key`, `version` (оптимистическая блокировка), `deleted_at`, частичные уникальные индексы по живым записям | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | In Progress |
-| E1.2 | Модели RelationType, Relation: `attributes`, `attribute_schema`, допустимые пары, `propagates_impact`; индекс «ровно одна ИС» для `member_of` | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | In Progress |
-| E1.3 | Перечень УЗ ИС (`is_editors`) и модели шаблонов (`relation_templates`, версии) | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | In Progress |
-| E1.4 | AuditEvent: diff, автор, источник, `import_id` | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | In Progress |
-| E1.5 | Первая миграция Alembic (autogenerate + ручная проверка индексов JSONB/GIN) | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | In Progress |
-| E1.6 | Сид: тип `information_system` (+ служебные ИС `kind=infrastructure`), `vm`, `server`, прочие встроенные типы CI и связей (`member_of`, `network_flow`, …), `is_system=True`, идемпотентность | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | In Progress |
-| E1.7 | Тестовая инфраструктура: фикстуры с реальной PostgreSQL (контейнер или compose), откат между тестами | — | не заведена |
+| E1.1 | Модели CI, CIType: `itsm_key`, `version` (оптимистическая блокировка), `deleted_at`, частичные уникальные индексы по живым записям | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | Done |
+| E1.2 | Модели RelationType, Relation: `attributes`, `attribute_schema`, допустимые пары, `propagates_impact`; индекс «ровно одна ИС» для `member_of` | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | Done |
+| E1.3 | Перечень УЗ ИС (`is_editors`) и модели шаблонов (`relation_templates`, версии) | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | Done |
+| E1.4 | AuditEvent: diff, автор, источник, `import_id` | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | Done |
+| E1.5 | Первая миграция Alembic (autogenerate + ручная проверка индексов JSONB/GIN) | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | Done |
+| E1.6 | Сид: тип `information_system` (+ служебные ИС `kind=infrastructure`), `vm`, `server`, прочие встроенные типы CI и связей (`member_of`, `network_flow`, …), `is_system=True`, идемпотентность | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | Done |
+| E1.7 | Тестовая инфраструктура: фикстуры с реальной PostgreSQL (контейнер или compose), откат между тестами | [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) | Done |
 
 ## E2. Ядро: аудит, права, типы, ИС, CI
 

@@ -17,7 +17,7 @@
   },
   "CMDB-5": {
     "title": "Модели и первая миграция Alembic по требованиям v0.2",
-    "status": "In Progress"
+    "status": "Done"
   },
   "CMDB-6": {
     "title": "Переименовать CLAUDE.md в AGENTS.md",

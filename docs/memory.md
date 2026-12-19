@@ -27,6 +27,13 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 <!-- auto:start — генерируется scripts/update_memory.py, не править вручную -->
 
+## 2026-12-19
+
+### CMDB-5 — Модели и первая миграция Alembic по требованиям v0.2
+Статус: Done
+
+- актуализировать модели, миграции и тестовую инфраструктуру
+
 ## 2026-11-19
 
 ### CMDB-16 — Подключить GSD Core и согласовать существующую документацию проекта
@@ -140,9 +147,6 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
-
-### CMDB-5 — Модели и первая миграция Alembic по требованиям v0.2
-Статус: In Progress
 
 ### CMDB-2 — Проработка требований для CMDB
 Статус: In Progress

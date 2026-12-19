@@ -6,8 +6,8 @@
 
 | Статус | Задач |
 |---|---:|
-| Done | 12 |
-| In Progress | 2 |
+| Done | 13 |
+| In Progress | 1 |
 | To Do | 2 |
 
 ## D0. Discovery (выполнено)
@@ -32,7 +32,7 @@
 
 | Jira | Пункты плана | Статус | Коммитов |
 |---|---|---|---:|
-| [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) — Модели и первая миграция Alembic по требованиям v0.2 | E1.1, E1.2, E1.3, E1.4, E1.5, E1.6 | In Progress | 0 |
+| [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) — Модели и первая миграция Alembic по требованиям v0.2 | E1.1, E1.2, E1.3, E1.4, E1.5, E1.6, E1.7 | Done | 1 |
 
 ## E9. Эксплуатационные требования и приёмка
 
