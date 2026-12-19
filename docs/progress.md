@@ -8,7 +8,7 @@
 |---|---:|
 | Done | 13 |
 | In Progress | 1 |
-| To Do | 2 |
+| To Do | 3 |
 
 ## D0. Discovery (выполнено)
 
@@ -32,7 +32,7 @@
 
 | Jira | Пункты плана | Статус | Коммитов |
 |---|---|---|---:|
-| [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) — Модели и первая миграция Alembic по требованиям v0.2 | E1.1, E1.2, E1.3, E1.4, E1.5, E1.6, E1.7 | Done | 1 |
+| [CMDB-5](https://jira.ilabudev.ru/browse/CMDB-5) — Модели и первая миграция Alembic по требованиям v0.2 | E1.1, E1.2, E1.3, E1.4, E1.5, E1.6, E1.7 | Done | 2 |
 
 ## E9. Эксплуатационные требования и приёмка
 
@@ -51,3 +51,4 @@
 | [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | Done | 2 |
 | [CMDB-15](https://jira.ilabudev.ru/browse/CMDB-15) — Добавить документацию архитектуры и чек-лист безопасности | Done | 2 |
 | [CMDB-16](https://jira.ilabudev.ru/browse/CMDB-16) — Подключить GSD Core и согласовать существующую документацию проекта | To Do | 1 |
+| [CMDB-17](https://jira.ilabudev.ru/browse/CMDB-17) — Разработать дизайн-систему интерфейса CMDB | To Do | 0 |

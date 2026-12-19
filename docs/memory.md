@@ -32,6 +32,7 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 ### CMDB-5 — Модели и первая миграция Alembic по требованиям v0.2
 Статус: Done
 
+- статус задачи CMDB-5 в журнале — Done
 - актуализировать модели, миграции и тестовую инфраструктуру
 
 ## 2026-11-19
@@ -147,6 +148,9 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
+
+### CMDB-17 — Разработать дизайн-систему интерфейса CMDB
+Статус: To Do
 
 ### CMDB-2 — Проработка требований для CMDB
 Статус: In Progress
