@@ -43,7 +43,7 @@
 ## NFR-9
 - source: docs/requirements.md §6.
 - type: schema
-- content: Оптимистическая блокировка версией записи CI и связи.
+- content: Атомарная проверка ожидаемого timestamp updated_at CI и связи; конфликт сохраняет ввод для сравнения. Существующая модель E1 с version требует адаптации в E2. Сохранение без изменений не меняет updated_at.
 
 ## Модель и стек
 - source: docs/requirements.md §4, §7; docs/architecture.md §2–§4.
@@ -58,7 +58,7 @@
 ## Данные ИС и связей
 - source: docs/requirements.md §4.1–§4.5.
 - type: schema
-- content: CIType, CI, RelationType, Relation, is_editors, relation_templates, неизменяемые версии и audit_events. Полные поля заданы в источнике. У связи может быть один шаблон создания, независимо от ссылок на шаблоны в rules[]; его удаление при живых ссылках запрещено. Живая связь уникальна по type/source/target, связь с собой запрещена. Имена CI уникальны внутри типа, itsm_key — среди живых CI. ИС имеет code/kind/criticality, CI имеет ровно одно member_of кроме ИС. DNS ВМ без учёта регистра, до 253 символов; IP обязателен согласно текущему решению.
+- content: CIType, CI, RelationType, Relation, is_editors, relation_templates, неизменяемые версии и audit_events. Полные поля заданы в источнике. У связи может быть один шаблон создания, независимо от ссылок на шаблоны в rules[]; его удаление при живых ссылках запрещено. Живая обычная связь уникальна по type/source/target и значениям настроенных ключевых атрибутов (FR-32); network_flow — по направленной паре ВМ с отдельным ключом правил protocol/port, member_of — не более одной живой связи у CI. Связь с собой запрещена. Имена CI уникальны внутри типа, itsm_key — среди живых CI. ИС имеет code/kind/criticality, CI имеет ровно одно member_of кроме ИС. DNS ВМ без учёта регистра, до 253 символов; IP обязателен согласно текущему решению.
 
 ## Протоколы сетевых правил
 - source: docs/requirements.md §4.5; FR-14; docs/scenarios.md С1.

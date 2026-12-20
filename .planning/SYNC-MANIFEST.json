@@ -1,15 +1,15 @@
 {
   "version": 1,
   "synced_at": "2026-12-20",
-  "source_branch": "cmdb-18-product-strategy",
-  "source_commit": "0f39a57cc3501e0595f782f5d09986d14b2aaa47",
+  "source_branch": "CMDB-16",
+  "source_commit": "c64b1462f7bb104adea3a62a307253a0898329e0",
   "direction": "docs -> .planning",
   "planning_completed_by_user": true,
   "jira_source": "MCP jira_search, project = CMDB, 18 issues",
   "sources": [
     {
       "path": "AGENTS.md",
-      "sha256": "bc2e1a106c9dc58b653ed0b5746166baceac77e29ca9dd64bcbbd6ee3b3b9121"
+      "sha256": "5f7ca663a88ca0945baaaa943255aa7a95fa2e5ac2b30de907e9841f65867838"
     },
     {
       "path": "README.md",
@@ -29,31 +29,31 @@
     },
     {
       "path": "docs/architecture.md",
-      "sha256": "24c17236517a1a4c7ed689a820c9f129ff9a0e1059da72d4ec0dcd4566124b11"
+      "sha256": "bf200b6e271cc24ce2785db5c8296bef02893b6b66859f9731ae135f594d9183"
     },
     {
       "path": "docs/memory.md",
-      "sha256": "6ac5d8fc536af1402a7d233397270ed91e49d1a5ebe5c7f1358d3dfd055b7aa5"
+      "sha256": "30a058d537812b9a94ac22a1300ad9e3895c8dafae5c5438ddfc23dcee1c532b"
     },
     {
       "path": "docs/plan.md",
-      "sha256": "7f876478ea0b6a2c4396b1b54b6392c936b57920f4609781336473c5ef35f15e"
+      "sha256": "90057ad5e4d706759fed4de6f21cc72e884a4dd30bfd7a38dbf29eb81a6d3e6e"
     },
     {
       "path": "docs/progress.md",
-      "sha256": "c3f7b46af296c9ac8b1b3a698d9928942d47b98f1f18932a47928fee4276ca23"
+      "sha256": "9ad68ddd90079c86b511d76f452dce49f4af9ecedc3790ad8ee44d41ce9eb8eb"
     },
     {
       "path": "docs/requirements.md",
-      "sha256": "b9db29121459c7a8976c97999cc465b799db9fcec1da831de0731f870593ac48"
+      "sha256": "e6781c6d0ddb0b24c7c8356b7bbea2327355d0d922ea02a3f40d042c1aefd801"
     },
     {
       "path": "docs/roadmap.md",
-      "sha256": "e9aa9275b2dcaa5006dd0ead0db72051da33ad0c73a156503e2e7d2668930fe9"
+      "sha256": "b1b521b000d5646ec1f6c8c3ab5d5a83c2bde46f117a986c4a50f9cb6c8829c7"
     },
     {
       "path": "docs/scenarios.md",
-      "sha256": "9fbef0216852e2d26eda995132cf98a0d135c78ce468b40ec6ad7037f6d0d4f0"
+      "sha256": "7249617b9f0b8bc8a6807afbab007cbb7e3909f687b470f1e6507c589ce861ec"
     },
     {
       "path": "docs/security-checklist.md",
@@ -143,10 +143,11 @@
     }
   },
   "counts": {
-    "FR": 31,
+    "FR": 32,
     "NFR": 9,
     "source_tasks": 56,
     "docs": 12
   },
-  "automatic_sync": false
+  "automatic_sync": false,
+  "discussion_context": ".planning/phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md"
 }
