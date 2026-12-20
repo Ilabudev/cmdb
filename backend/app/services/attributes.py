@@ -1,4 +1,4 @@
-"""Валидация атрибутов CI по JSON Schema типа."""
+"""FR-1, FR-23: общая валидация атрибутов CI и связей по JSON Schema 2020-12."""
 
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError
@@ -19,12 +19,16 @@ def check_schema(schema: dict) -> None:
 
 
 def validate_attributes(schema: dict, attributes: dict) -> None:
-    errors = {
-        ".".join(map(str, e.absolute_path)) or "$": e.message
-        for e in Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(
-            attributes
-        )
-    }
+    errors: dict[str, str] = {}
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    for error in validator.iter_errors(attributes):
+        path = list(map(str, error.absolute_path))
+        if error.validator == "required":
+            for field in error.validator_value:
+                if field not in error.instance:
+                    errors[".".join([*path, field])] = "Обязательное поле"
+        else:
+            errors.setdefault(".".join(path) or "$", error.message)
     if errors:
         raise AttributeValidationError(errors)
 

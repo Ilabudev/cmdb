@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.security import Role, User
+from app.core.security import Role, User, _extract_roles
 from app.main import create_app
 from app.seed import CI_TYPES
 from app.services.attributes import AttributeValidationError, check_schema, validate_attributes
@@ -22,6 +22,12 @@ def test_role_hierarchy():
     assert not User("u", {"unrelated"}).has(Role.VIEWER)
 
 
+def test_extract_roles_from_nested_claim():
+    claims = {"realm_access": {"roles": [Role.EDITOR, {"invalid": True}, None, "other"]}}
+    assert _extract_roles(claims, "realm_access.roles") == {Role.EDITOR, "other"}
+    assert _extract_roles(claims, "realm_access.missing") == set()
+
+
 def test_diff_only_changed_fields():
     assert diff({"a": 1, "b": 2}, {"a": 1, "b": 3, "c": 4}) == {
         "b": {"old": 2, "new": 3},
@@ -35,6 +41,22 @@ def test_attribute_validation():
     with pytest.raises(AttributeValidationError) as exc:
         validate_attributes(schema, {"cpu": "four"})
     assert "cpu" in exc.value.errors
+
+
+def test_missing_attributes_and_nested_field_errors():
+    schema = {
+        "type": "object",
+        "required": ["name", "ip"],
+        "properties": {
+            "rules": {
+                "type": "array",
+                "items": {"type": "object", "required": ["protocol", "port"]},
+            }
+        },
+    }
+    with pytest.raises(AttributeValidationError) as exc:
+        validate_attributes(schema, {"rules": [{}]})
+    assert set(exc.value.errors) == {"name", "ip", "rules.0.protocol", "rules.0.port"}
 
 
 @pytest.mark.parametrize("code,name,icon,schema", CI_TYPES)

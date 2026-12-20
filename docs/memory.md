@@ -32,6 +32,7 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 ### CMDB-19 — Подготовить продуктовое описание CMDB (product.md)
 Статус: Done
 
+- статус задачи CMDB-19 в журнале — Done
 - подготовить продуктовое описание CMDB. Систематизированы видение, ценность, сценарии, границы MVP и метрики пилота. Проверены локальные ссылки и охват С1–С12.
 
 ### CMDB-18 — Разработать продуктовую стратегию CMDB
@@ -179,6 +180,9 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
+
+### CMDB-20 — E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI
+Статус: In Progress
 
 ### CMDB-2 — Проработка требований для CMDB
 Статус: In Progress

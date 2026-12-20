@@ -74,5 +74,9 @@
   "CMDB-19": {
     "title": "Подготовить продуктовое описание CMDB (product.md)",
     "status": "Done"
+  },
+  "CMDB-20": {
+    "title": "E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI",
+    "status": "In Progress"
   }
 }

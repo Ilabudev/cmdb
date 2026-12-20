@@ -10,7 +10,9 @@ def diff(old: dict[str, Any], new: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Поле-за-полем: {"field": {"old": ..., "new": ...}} только для изменившихся полей."""
     keys = old.keys() | new.keys()
     return {
-        k: {"old": old.get(k), "new": new.get(k)} for k in sorted(keys) if old.get(k) != new.get(k)
+        k: {"old": old.get(k), "new": new.get(k)}
+        for k in sorted(keys)
+        if k not in old or k not in new or old[k] != new[k]
     }
 
 
@@ -26,6 +28,9 @@ def record(
     source: str = "api",
 ) -> None:
     """Добавляет событие в текущую транзакцию — коммитится вместе с изменением."""
+    # FR-16: сохранение без фактических изменений не создаёт событие.
+    if action == "update" and not changes:
+        return
     session.add(
         AuditEvent(
             entity=entity,

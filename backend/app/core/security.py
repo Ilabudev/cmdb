@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -46,12 +47,12 @@ def _extract_roles(claims: dict, claim: str) -> set[str]:
     value: object = claims
     for part in claim.split("."):
         value = value.get(part, {}) if isinstance(value, dict) else {}
-    return set(value) if isinstance(value, list) else set()
+    return {role for role in value if isinstance(role, str)} if isinstance(value, list) else set()
 
 
 async def current_user(
-    creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
-    settings: Settings = Depends(get_settings),
+    creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> User:
     if settings.auth_disabled:
         return User(username="dev", roles={Role.ADMIN})
@@ -75,7 +76,7 @@ async def current_user(
 
 
 def require(role: Role):
-    async def dependency(user: User = Depends(current_user)) -> User:
+    async def dependency(user: Annotated[User, Depends(current_user)]) -> User:
         if not user.has(role):
             raise HTTPException(status.HTTP_403_FORBIDDEN, f"Role {role} required")
         return user
