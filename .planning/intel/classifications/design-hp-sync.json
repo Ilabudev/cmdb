@@ -1,0 +1,17 @@
+{
+  "source_path": "docs/DESIGN-hp.md",
+  "type": "DOC",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "HP design analysis",
+  "summary": "Самостоятельный визуальный референс HP; автоматически не заменяет CMDB design system.",
+  "scope": [
+    "контекст"
+  ],
+  "cross_refs": [],
+  "locked": false,
+  "precedence": null,
+  "notes": "Статус исходника сохраняется; не новое требование MVP.",
+  "source_sha256": "4c9a248046684bdde5311a0c9881814f50e2381c2b0f3c75b02a35fc64bc8bb8",
+  "analyzed_at": "2026-12-20"
+}

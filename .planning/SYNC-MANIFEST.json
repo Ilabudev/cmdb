@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "synced_at": "2026-12-20",
+  "source_branch": "cmdb-18-product-strategy",
+  "source_commit": "0f39a57cc3501e0595f782f5d09986d14b2aaa47",
+  "direction": "docs -> .planning",
+  "planning_completed_by_user": true,
+  "jira_source": "MCP jira_search, project = CMDB, 18 issues",
+  "sources": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "bc2e1a106c9dc58b653ed0b5746166baceac77e29ca9dd64bcbbd6ee3b3b9121"
+    },
+    {
+      "path": "README.md",
+      "sha256": "76cfb9c0c17f731b04c7312ed78aaf4876ee5ac67c6a416230b4a0e5760e4831"
+    },
+    {
+      "path": "docs/DESIGN-hp.md",
+      "sha256": "4c9a248046684bdde5311a0c9881814f50e2381c2b0f3c75b02a35fc64bc8bb8"
+    },
+    {
+      "path": "docs/DESIGN.md",
+      "sha256": "72f3f4b4b634f084afaa92995854e8a4b0f74ce200930018aa5cc2cbeaca66d3"
+    },
+    {
+      "path": "docs/about.md",
+      "sha256": "48677822ae6792d72938ed13ba3b53e895a28dd99f2be81947fc9d9c91d3b092"
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "24c17236517a1a4c7ed689a820c9f129ff9a0e1059da72d4ec0dcd4566124b11"
+    },
+    {
+      "path": "docs/memory.md",
+      "sha256": "6ac5d8fc536af1402a7d233397270ed91e49d1a5ebe5c7f1358d3dfd055b7aa5"
+    },
+    {
+      "path": "docs/plan.md",
+      "sha256": "7f876478ea0b6a2c4396b1b54b6392c936b57920f4609781336473c5ef35f15e"
+    },
+    {
+      "path": "docs/progress.md",
+      "sha256": "c3f7b46af296c9ac8b1b3a698d9928942d47b98f1f18932a47928fee4276ca23"
+    },
+    {
+      "path": "docs/requirements.md",
+      "sha256": "b9db29121459c7a8976c97999cc465b799db9fcec1da831de0731f870593ac48"
+    },
+    {
+      "path": "docs/roadmap.md",
+      "sha256": "e9aa9275b2dcaa5006dd0ead0db72051da33ad0c73a156503e2e7d2668930fe9"
+    },
+    {
+      "path": "docs/scenarios.md",
+      "sha256": "9fbef0216852e2d26eda995132cf98a0d135c78ce468b40ec6ad7037f6d0d4f0"
+    },
+    {
+      "path": "docs/security-checklist.md",
+      "sha256": "7e94540cfa1f8e005c1a04bb0e73f3c6ff1a48b7f67c33943bcdfa98693aaed7"
+    },
+    {
+      "path": "docs/strategy.md",
+      "sha256": "d803b0eb28d39c8df78c7448013eab28c192508b1f378282e8e4536b39fc5a72"
+    },
+    {
+      "path": "scripts/memory_tasks.json",
+      "sha256": "2130a00cb9eae43a42b8ea825d3150e888b556edfeb452f944ad3186493ea7d4"
+    }
+  ],
+  "jira": {
+    "CMDB-1": {
+      "title": "Подготовка окружения",
+      "status": "Done"
+    },
+    "CMDB-2": {
+      "title": "Проработка требований для CMDB",
+      "status": "In Progress"
+    },
+    "CMDB-3": {
+      "title": "Подключение к gitlab",
+      "status": "Done"
+    },
+    "CMDB-4": {
+      "title": "Уточнение CLAUDE.md проекта",
+      "status": "Done"
+    },
+    "CMDB-5": {
+      "title": "Модели и первая миграция Alembic по требованиям v0.2",
+      "status": "Done"
+    },
+    "CMDB-6": {
+      "title": "Переименовать CLAUDE.md в AGENTS.md",
+      "status": "Done"
+    },
+    "CMDB-7": {
+      "title": "Подключить MCP Playwright и настроить e2e-тесты (Playwright)",
+      "status": "Done"
+    },
+    "CMDB-8": {
+      "title": "Skill e2e-before-commit: запуск e2e-тестов перед git commit",
+      "status": "Done"
+    },
+    "CMDB-9": {
+      "title": "Доработка ДЗ 1 по итогам замечаний проверяющего",
+      "status": "Done"
+    },
+    "CMDB-10": {
+      "title": "Автоматическое обновление docs/memory.md (скрипт по git log + pre-commit хук)",
+      "status": "Done"
+    },
+    "CMDB-11": {
+      "title": "Синхронизация статусов задач в docs/memory.md с Jira",
+      "status": "Done"
+    },
+    "CMDB-12": {
+      "title": "Адаптация настроек под codex",
+      "status": "To Do"
+    },
+    "CMDB-13": {
+      "title": "Настроить интеграцию Codex с Claude-Mem",
+      "status": "Done"
+    },
+    "CMDB-14": {
+      "title": "Добавить журналы roadmap и progress для проекта",
+      "status": "Done"
+    },
+    "CMDB-15": {
+      "title": "Добавить документацию архитектуры и чек-лист безопасности",
+      "status": "Done"
+    },
+    "CMDB-16": {
+      "title": "Подключить GSD Core и согласовать существующую документацию проекта",
+      "status": "In Progress"
+    },
+    "CMDB-17": {
+      "title": "Разработать дизайн-систему интерфейса CMDB",
+      "status": "In Progress"
+    },
+    "CMDB-18": {
+      "title": "Разработать продуктовую стратегию CMDB",
+      "status": "To Do"
+    }
+  },
+  "counts": {
+    "FR": 31,
+    "NFR": 9,
+    "source_tasks": 56,
+    "docs": 12
+  },
+  "automatic_sync": false
+}

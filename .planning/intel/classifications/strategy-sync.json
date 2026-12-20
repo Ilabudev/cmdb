@@ -1,0 +1,17 @@
+{
+  "source_path": "docs/strategy.md",
+  "type": "DOC",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "Product Strategy Canvas: CMDB",
+  "summary": "Черновик стратегии внутреннего продукта, цели, пилот, метрики-предложения и открытые организационные решения; не меняет требования.",
+  "scope": [
+    "контекст"
+  ],
+  "cross_refs": [],
+  "locked": false,
+  "precedence": null,
+  "notes": "Статус исходника сохраняется; не новое требование MVP.",
+  "source_sha256": "d803b0eb28d39c8df78c7448013eab28c192508b1f378282e8e4536b39fc5a72",
+  "analyzed_at": "2026-12-20"
+}

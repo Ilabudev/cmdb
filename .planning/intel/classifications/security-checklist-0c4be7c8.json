@@ -1,13 +1,43 @@
 {
-  "source_path": "/home/labudeviv/src/cmdb/docs/security-checklist.md",
+  "source_path": "docs/security-checklist.md",
   "type": "DOC",
   "confidence": "medium",
   "manifest_override": false,
   "title": "Чек-лист безопасности CMDB",
   "summary": "Повторно используемые проверки безопасности CMDB для ревью и выпуска с привязкой к FR/NFR, исходникам и ограничениям текущего покрытия.",
-  "scope": ["OIDC", "токены", "права доступа", "валидация", "целостность данных", "импорт", "экспорт", "аудит", "развёртывание", "проверки безопасности"],
-  "cross_refs": ["requirements.md", "architecture.md", "scenarios.md", "../backend/app/core/security.py", "../backend/app/core/config.py", "../frontend/src/auth/oidc.ts", "../backend/app/services", "../backend/app/models", "../backend/app/api/v1", "../frontend/src", "../backend/app/api/v1/transfer.py", "../backend/app/services/audit.py", "../docker-compose.yml", "../frontend/nginx.conf", "../backend/Dockerfile", "../backend/tests/test_unit.py"],
+  "scope": [
+    "OIDC",
+    "токены",
+    "права доступа",
+    "валидация",
+    "целостность данных",
+    "импорт",
+    "экспорт",
+    "аудит",
+    "развёртывание",
+    "проверки безопасности"
+  ],
+  "cross_refs": [
+    "requirements.md",
+    "architecture.md",
+    "scenarios.md",
+    "../backend/app/core/security.py",
+    "../backend/app/core/config.py",
+    "../frontend/src/auth/oidc.ts",
+    "../backend/app/services",
+    "../backend/app/models",
+    "../backend/app/api/v1",
+    "../frontend/src",
+    "../backend/app/api/v1/transfer.py",
+    "../backend/app/services/audit.py",
+    "../docker-compose.yml",
+    "../frontend/nginx.conf",
+    "../backend/Dockerfile",
+    "../backend/tests/test_unit.py"
+  ],
   "locked": false,
   "precedence": null,
-  "notes": "Документ прямо обозначен как повторно используемый список проверок, а не результат аудита. Он проверяет существующие требования; дополнительные пункты явно не объявлены новыми требованиями MVP. Поэтому классифицирован как DOC, несмотря на технические критерии проверок."
+  "notes": "Документ прямо обозначен как повторно используемый список проверок, а не результат аудита. Он проверяет существующие требования; дополнительные пункты явно не объявлены новыми требованиями MVP. Поэтому классифицирован как DOC, несмотря на технические критерии проверок. Снимок обновлён 2026-12-20; готовый план принят пользователем, повторного планирования нет.",
+  "source_sha256": "7e94540cfa1f8e005c1a04bb0e73f3c6ff1a48b7f67c33943bcdfa98693aaed7",
+  "analyzed_at": "2026-12-20"
 }

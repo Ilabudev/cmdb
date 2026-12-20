@@ -1,0 +1,17 @@
+{
+  "source_path": "docs/DESIGN.md",
+  "type": "DOC",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "CMDB design system",
+  "summary": "Alpha-предложение токенов и компонентов CMDB; не подтверждение внедрения UI.",
+  "scope": [
+    "контекст"
+  ],
+  "cross_refs": [],
+  "locked": false,
+  "precedence": null,
+  "notes": "Статус исходника сохраняется; не новое требование MVP.",
+  "source_sha256": "72f3f4b4b634f084afaa92995854e8a4b0f74ce200930018aa5cc2cbeaca66d3",
+  "analyzed_at": "2026-12-20"
+}

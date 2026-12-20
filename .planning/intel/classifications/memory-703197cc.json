@@ -1,13 +1,33 @@
 {
-  "source_path": "/home/labudeviv/src/cmdb/docs/memory.md",
+  "source_path": "docs/memory.md",
   "type": "DOC",
   "confidence": "medium",
   "manifest_override": false,
   "title": "Журнал изменений",
   "summary": "Автоматически формируемая история коммитов CMDB по датам и задачам Jira с правилами обновления и сохранёнными статусами задач.",
-  "scope": ["Git", "Jira", "история изменений", "генерация журналов", "статусы задач"],
-  "cross_refs": ["requirements.md", "scenarios.md", "../scripts/update_memory.py", "scripts/memory_tasks.json", "docs/plan.md", "docs/roadmap.md", "docs/progress.md", "docs/about.md", "README.md", "AGENTS.md", "CLAUDE.md"],
+  "scope": [
+    "Git",
+    "Jira",
+    "история изменений",
+    "генерация журналов",
+    "статусы задач"
+  ],
+  "cross_refs": [
+    "requirements.md",
+    "scenarios.md",
+    "../scripts/update_memory.py",
+    "scripts/memory_tasks.json",
+    "docs/plan.md",
+    "docs/roadmap.md",
+    "docs/progress.md",
+    "docs/about.md",
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md"
+  ],
   "locked": false,
   "precedence": null,
-  "notes": "Исторические записи описывают состояние на момент коммита; не являются новыми требованиями или доказательством текущего выполнения этапов. Источник генерируется скриптом, вручную не изменяется. Классификация выполнена основным агентом после остановки субагента из-за лимита использования."
+  "notes": "Исторические записи описывают состояние на момент коммита; не являются новыми требованиями или доказательством текущего выполнения этапов. Источник генерируется скриптом, вручную не изменяется. Классификация выполнена основным агентом после остановки субагента из-за лимита использования. Снимок обновлён 2026-12-20; готовый план принят пользователем, повторного планирования нет.",
+  "source_sha256": "6ac5d8fc536af1402a7d233397270ed91e49d1a5ebe5c7f1358d3dfd055b7aa5",
+  "analyzed_at": "2026-12-20"
 }

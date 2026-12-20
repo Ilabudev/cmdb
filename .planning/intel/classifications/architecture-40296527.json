@@ -1,13 +1,43 @@
 {
-  "source_path": "/home/labudeviv/src/cmdb/docs/architecture.md",
+  "source_path": "docs/architecture.md",
   "type": "DOC",
   "confidence": "medium",
   "manifest_override": false,
   "title": "Архитектура CMDB",
   "summary": "Обзор целевой архитектуры CMDB, границ модулей, инвариантов, доступа, транзакций, графа и развёртывания с отдельным описанием реализации и ограничений на 19 ноября 2026 года.",
-  "scope": ["React SPA", "FastAPI", "PostgreSQL", "OIDC", "CI", "информационные системы", "сетевые взаимодействия", "шаблоны", "аудит", "импорт", "граф", "Docker Compose"],
-  "cross_refs": ["requirements.md", "scenarios.md", "plan.md", "../README.md", "../frontend/src", "../backend/app", "../backend/app/models", "../backend/alembic", "../deploy/keycloak", "../frontend/src/api/client.ts", "../backend/app/services/graph.py", "../docker-compose.yml", "roadmap.md", "progress.md"],
+  "scope": [
+    "React SPA",
+    "FastAPI",
+    "PostgreSQL",
+    "OIDC",
+    "CI",
+    "информационные системы",
+    "сетевые взаимодействия",
+    "шаблоны",
+    "аудит",
+    "импорт",
+    "граф",
+    "Docker Compose"
+  ],
+  "cross_refs": [
+    "requirements.md",
+    "scenarios.md",
+    "plan.md",
+    "../README.md",
+    "../frontend/src",
+    "../backend/app",
+    "../backend/app/models",
+    "../backend/alembic",
+    "../deploy/keycloak",
+    "../frontend/src/api/client.ts",
+    "../backend/app/services/graph.py",
+    "../docker-compose.yml",
+    "roadmap.md",
+    "progress.md"
+  ],
   "locked": false,
   "precedence": null,
-  "notes": "Объясняющий архитектурный обзор: нормативное поведение явно отнесено к requirements.md и scenarios.md. Технические инварианты и контракты пересказаны со ссылками FR/NFR, но документ не является отдельной спецификацией или записью принятия решения. Целевая архитектура отделена от состояния кода в разделе 7."
+  "notes": "Объясняющий архитектурный обзор: нормативное поведение явно отнесено к requirements.md и scenarios.md. Технические инварианты и контракты пересказаны со ссылками FR/NFR, но документ не является отдельной спецификацией или записью принятия решения. Целевая архитектура отделена от состояния кода в разделе 7. Снимок обновлён 2026-12-20; готовый план принят пользователем, повторного планирования нет.",
+  "source_sha256": "24c17236517a1a4c7ed689a820c9f129ff9a0e1059da72d4ec0dcd4566124b11",
+  "analyzed_at": "2026-12-20"
 }

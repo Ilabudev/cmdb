@@ -27,6 +27,13 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 <!-- auto:start — генерируется scripts/update_memory.py, не править вручную -->
 
+## 2026-12-20
+
+### CMDB-18 — Разработать продуктовую стратегию CMDB
+Статус: To Do
+
+- Уточненя в описание продукта
+
 ## 2026-12-19
 
 ### CMDB-18 — Разработать продуктовую стратегию CMDB
@@ -48,7 +55,7 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 ## 2026-11-19
 
 ### CMDB-16 — Подключить GSD Core и согласовать существующую документацию проекта
-Статус: To Do
+Статус: In Progress
 
 - сохранить импорт GSD и согласованные уточнения
 

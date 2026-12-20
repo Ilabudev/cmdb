@@ -58,7 +58,7 @@
 ## Данные ИС и связей
 - source: docs/requirements.md §4.1–§4.5.
 - type: schema
-- content: CIType, CI, RelationType, Relation, is_editors, relation_templates, неизменяемые версии и audit_events. Полные поля заданы в источнике. Живая связь уникальна по type/source/target, связь с собой запрещена. Имена CI уникальны внутри типа, itsm_key — среди живых CI. ИС имеет code/kind/criticality, CI имеет ровно одно member_of кроме ИС. DNS ВМ без учёта регистра, до 253 символов; IP обязателен согласно текущему решению.
+- content: CIType, CI, RelationType, Relation, is_editors, relation_templates, неизменяемые версии и audit_events. Полные поля заданы в источнике. У связи может быть один шаблон создания, независимо от ссылок на шаблоны в rules[]; его удаление при живых ссылках запрещено. Живая связь уникальна по type/source/target, связь с собой запрещена. Имена CI уникальны внутри типа, itsm_key — среди живых CI. ИС имеет code/kind/criticality, CI имеет ровно одно member_of кроме ИС. DNS ВМ без учёта регистра, до 253 символов; IP обязателен согласно текущему решению.
 
 ## Протоколы сетевых правил
 - source: docs/requirements.md §4.5; FR-14; docs/scenarios.md С1.
