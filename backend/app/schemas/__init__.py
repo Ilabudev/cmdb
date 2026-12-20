@@ -22,17 +22,21 @@ class Page[T](BaseModel):
 
 
 class CITypeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     code: str = Field(pattern=r"^[a-z][a-z0-9_]{1,63}$")
-    name: str
+    name: str = Field(min_length=1, max_length=255)
     description: str | None = None
-    icon: str | None = None
+    icon: str | None = Field(default=None, max_length=64)
     attribute_schema: dict = Field(default_factory=lambda: {"type": "object", "properties": {}})
 
 
 class CITypeUpdate(BaseModel):
-    name: str | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
-    icon: str | None = None
+    icon: str | None = Field(default=None, max_length=64)
     attribute_schema: dict | None = None
 
 
@@ -51,6 +55,7 @@ class CITypeOut(ORM):
 
 class CIIn(BaseModel):
     type_id: int
+    is_id: uuid.UUID | None = None
     name: str = Field(min_length=1, max_length=255)
     status: CIStatus = CIStatus.ACTIVE
     owner: str | None = None
@@ -60,6 +65,8 @@ class CIIn(BaseModel):
 
 
 class CIUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = Field(default=None, min_length=1, max_length=255)
     status: CIStatus | None = None
     owner: str | None = None
@@ -83,15 +90,40 @@ class CIOut(ORM):
     updated_by: str
 
 
+class ISEditorIn(BaseModel):
+    username: str = Field(min_length=1, max_length=255)
+
+
+class ISEditorOut(ORM):
+    username: str
+    created_at: datetime
+    created_by: str
+
+
 # --- Relations ---
 
 
 class RelationTypeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     code: str = Field(pattern=r"^[a-z][a-z0-9_]{1,63}$")
-    name: str
-    reverse_name: str
-    allowed_pairs: list[dict[str, str]] = []
+    name: str = Field(min_length=1, max_length=255)
+    reverse_name: str = Field(min_length=1, max_length=255)
+    allowed_pairs: list[dict[str, str]] = Field(default_factory=list)
+    attribute_schema: dict = Field(default_factory=dict)
+    key_attributes: list[str] = Field(default_factory=list)
     propagates_impact: bool = True
+
+
+class RelationTypeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    reverse_name: str | None = Field(default=None, min_length=1, max_length=255)
+    allowed_pairs: list[dict[str, str]] | None = None
+    attribute_schema: dict | None = None
+    key_attributes: list[str] | None = None
+    propagates_impact: bool | None = None
 
 
 class RelationTypeOut(ORM):
@@ -100,6 +132,8 @@ class RelationTypeOut(ORM):
     name: str
     reverse_name: str
     allowed_pairs: list[dict[str, str]]
+    attribute_schema: dict
+    key_attributes: list[str]
     propagates_impact: bool
     is_system: bool
 

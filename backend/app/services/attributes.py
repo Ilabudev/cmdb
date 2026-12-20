@@ -1,7 +1,37 @@
 """FR-1, FR-23: общая валидация атрибутов CI и связей по JSON Schema 2020-12."""
 
+from decimal import Decimal
+
 from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import SchemaError
+
+
+def object_schema(required: list[str] | None = None, **props: dict) -> dict:
+    return {"type": "object", "properties": props, "required": required or []}
+
+
+FLOW_RULE = object_schema(
+    ["protocol", "description", "source"],
+    protocol={"enum": ["tcp", "udp", "icmp", "any"]},
+    port={"type": "string", "pattern": "^[1-9][0-9]{0,4}(-[1-9][0-9]{0,4})?$"},
+    description={"type": "string", "minLength": 1},
+    source={"type": "string", "pattern": "^(manual|import|template|api:.+)$"},
+    template_id={"type": "string", "format": "uuid"},
+    template_version={"type": "integer", "minimum": 1},
+)
+FLOW_RULE["allOf"] = [
+    {
+        "if": {"properties": {"protocol": {"enum": ["tcp", "udp"]}}},
+        "then": {"required": ["port"]},
+        "else": {"not": {"required": ["port"]}},
+    },
+    {
+        "if": {"properties": {"source": {"const": "template"}}},
+        "then": {"required": ["template_id", "template_version"]},
+        "else": {"properties": {"template_id": False, "template_version": False}},
+    },
+]
+FLOW_SCHEMA = object_schema(["rules"], rules={"type": "array", "minItems": 1, "items": FLOW_RULE})
 
 
 class AttributeValidationError(ValueError):
@@ -33,7 +63,62 @@ def validate_attributes(schema: dict, attributes: dict) -> None:
         raise AttributeValidationError(errors)
 
 
-def validate_network_flow(attributes: dict) -> None:
+def removed_attribute_paths(
+    old_schema: dict, new_schema: dict, value: object, path: str = ""
+) -> list[str]:
+    """FR-6: находит заполненные свойства, исключённые из новой схемы."""
+    old_schema = old_schema if isinstance(old_schema, dict) else {}
+    new_schema = new_schema if isinstance(new_schema, dict) else {}
+    removed = []
+    if isinstance(value, dict):
+        old = old_schema.get("properties", {})
+        new = new_schema.get("properties", {})
+        for field in old.keys() & value.keys():
+            field_path = f"{path}.{field}" if path else field
+            if field not in new:
+                removed.append(field_path)
+            else:
+                removed.extend(
+                    removed_attribute_paths(old[field], new[field], value[field], field_path)
+                )
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            item_path = f"{path}.{index}" if path else str(index)
+            removed.extend(
+                removed_attribute_paths(
+                    old_schema.get("items", {}), new_schema.get("items", {}), item, item_path
+                )
+            )
+    return sorted(removed)
+
+
+def _json_key(value: object) -> tuple:
+    """Сравнение JSON-значений с семантикой JSONB, включая порядок ключей и числа."""
+    if isinstance(value, bool):
+        return ("boolean", value)
+    if isinstance(value, int | float):
+        return ("number", Decimal(str(value)))
+    if isinstance(value, dict):
+        return ("object", tuple((key, _json_key(item)) for key, item in sorted(value.items())))
+    if isinstance(value, list):
+        return ("array", tuple(_json_key(item) for item in value))
+    return ("string", value) if value is not None else ("null",)
+
+
+def attribute_key(attributes: dict, fields: list[str], *, network_rule: bool = False) -> tuple:
+    """FR-32: выбранные поля обязательны; у icmp/any нет порта."""
+    values = []
+    for field in fields:
+        value = attributes.get(field)
+        if value is None and not (
+            network_rule and field == "port" and attributes.get("protocol") in {"icmp", "any"}
+        ):
+            raise AttributeValidationError({field: "Обязательный ключевой атрибут"})
+        values.append(_json_key(value))
+    return tuple(values)
+
+
+def validate_network_flow(attributes: dict, key_attributes: list[str] | None = None) -> None:
     """FR-24: проверки между полями после валидации структуры правила."""
     seen = set()
     for i, rule in enumerate(attributes["rules"]):
@@ -42,7 +127,27 @@ def validate_network_flow(attributes: dict) -> None:
             ends = [int(value) for value in port.split("-")]
             if not 1 <= ends[0] <= ends[-1] <= 65535:
                 raise AttributeValidationError({f"rules.{i}.port": "Недопустимый диапазон портов"})
-        key = (rule["protocol"], port)
+        try:
+            key = attribute_key(
+                rule,
+                ["protocol", "port"] if key_attributes is None else key_attributes,
+                network_rule=True,
+            )
+        except AttributeValidationError as exc:
+            errors = {f"rules.{i}.{field}": message for field, message in exc.errors.items()}
+            raise AttributeValidationError(errors) from exc
         if key in seen:
-            raise AttributeValidationError({f"rules.{i}": "Повтор протокола и порта"})
+            raise AttributeValidationError({f"rules.{i}": "Повтор ключевых атрибутов правила"})
         seen.add(key)
+
+
+def validate_relation_attributes(
+    code: str, schema: dict, keys: list[str], attributes: dict
+) -> None:
+    validate_attributes(schema, attributes)
+    if code == "network_flow":
+        # FR-24: базовые правила обязательны независимо от расширения схемы типа.
+        validate_attributes(FLOW_SCHEMA, attributes)
+        validate_network_flow(attributes, keys)
+    else:
+        attribute_key(attributes, keys)

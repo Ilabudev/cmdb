@@ -1,20 +1,29 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.core.security import Role, User, require
-from app.models import CIType
+from app.models import CI, CIType, RelationType
 from app.schemas import CITypeIn, CITypeOut, CITypeUpdate
 from app.services import audit
-from app.services.attributes import AttributeValidationError, check_schema
+from app.services.attributes import (
+    AttributeValidationError,
+    check_schema,
+    removed_attribute_paths,
+    validate_attributes,
+)
 
 router = APIRouter(prefix="/ci-types", tags=["ci-types"])
 
 
 @router.get("", response_model=list[CITypeOut])
 async def list_types(
-    session: AsyncSession = Depends(get_session), _: User = Depends(require(Role.VIEWER))
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
 ):
     return (await session.scalars(select(CIType).order_by(CIType.name))).all()
 
@@ -22,8 +31,8 @@ async def list_types(
 @router.get("/{type_id}", response_model=CITypeOut)
 async def get_type(
     type_id: int,
-    session: AsyncSession = Depends(get_session),
-    _: User = Depends(require(Role.VIEWER)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
 ):
     if (obj := await session.get(CIType, type_id)) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
@@ -33,8 +42,8 @@ async def get_type(
 @router.post("", response_model=CITypeOut, status_code=status.HTTP_201_CREATED)
 async def create_type(
     data: CITypeIn,
-    session: AsyncSession = Depends(get_session),
-    user: User = Depends(require(Role.ADMIN)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.ADMIN))],
 ):
     try:
         check_schema(data.attribute_schema)
@@ -42,9 +51,17 @@ async def create_type(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
     obj = CIType(**data.model_dump(), created_by=user.username, updated_by=user.username)
     session.add(obj)
-    await session.flush()
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, {"code": "Тип уже существует"}) from exc
     audit.record(
-        session, entity="ci_type", entity_id=obj.id, action="create", actor=user.username,
+        session,
+        entity="ci_type",
+        entity_id=obj.id,
+        action="create",
+        actor=user.username,
         changes=audit.diff({}, data.model_dump()),
     )
     await session.commit()
@@ -55,25 +72,98 @@ async def create_type(
 async def update_type(
     type_id: int,
     data: CITypeUpdate,
-    session: AsyncSession = Depends(get_session),
-    user: User = Depends(require(Role.ADMIN)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.ADMIN))],
 ):
-    if (obj := await session.get(CIType, type_id)) is None:
+    obj = await session.scalar(select(CIType).where(CIType.id == type_id).with_for_update())
+    if obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     patch = data.model_dump(exclude_unset=True)
+    for field in ("name", "attribute_schema"):
+        if field in patch and patch[field] is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    changes = audit.diff({k: getattr(obj, k) for k in patch}, patch)
+    if not changes:
+        return obj
     if "attribute_schema" in patch:
         try:
             check_schema(patch["attribute_schema"])
         except AttributeValidationError as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
-        # TODO(FR-6): отчёт о CI, не соответствующих новой схеме
-    old = {k: getattr(obj, k) for k in patch}
+        # FR-6: не допускаем несовместимую схему. Предпросмотр и подтверждение удаления — E2.5.
+        schema = patch["attribute_schema"]
+        conflicts = []
+        for ci in await session.scalars(
+            select(CI).where(CI.type_id == type_id, CI.deleted_at.is_(None))
+        ):
+            errors = {
+                field: "Удаление заполненного поля требует подтверждения"
+                for field in removed_attribute_paths(obj.attribute_schema, schema, ci.attributes)
+            }
+            try:
+                validate_attributes(schema, ci.attributes)
+            except AttributeValidationError as exc:
+                errors.update(exc.errors)
+            if errors:
+                conflicts.append({"id": str(ci.id), "name": ci.name, "fields": errors})
+        if conflicts:
+            raise HTTPException(status.HTTP_409_CONFLICT, {"conflicts": conflicts})
     for k, v in patch.items():
         setattr(obj, k, v)
     obj.updated_by = user.username
     audit.record(
-        session, entity="ci_type", entity_id=obj.id, action="update", actor=user.username,
-        changes=audit.diff(old, patch),
+        session,
+        entity="ci_type",
+        entity_id=obj.id,
+        action="update",
+        actor=user.username,
+        changes=changes,
     )
     await session.commit()
     return obj
+
+
+@router.delete("/{type_id}", status_code=204)
+async def delete_type(
+    type_id: int,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.ADMIN))],
+):
+    obj = await session.scalar(select(CIType).where(CIType.id == type_id).with_for_update())
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    if obj.is_system:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Встроенный тип нельзя удалить")
+    if await session.scalar(select(CI.id).where(CI.type_id == type_id).limit(1)) is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Тип используется конфигурационными единицами"
+        )
+    if (
+        await session.scalar(
+            select(RelationType.id)
+            .where(
+                or_(
+                    RelationType.allowed_pairs.contains([{"source": obj.code}]),
+                    RelationType.allowed_pairs.contains([{"target": obj.code}]),
+                )
+            )
+            .limit(1)
+        )
+        is not None
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Тип указан в допустимых парах связей")
+    fields = CITypeOut.model_validate(obj).model_dump()
+    await session.delete(obj)
+    audit.record(
+        session,
+        entity="ci_type",
+        entity_id=type_id,
+        action="delete",
+        actor=user.username,
+        changes=audit.diff(fields, {}),
+    )
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Тип используется") from exc

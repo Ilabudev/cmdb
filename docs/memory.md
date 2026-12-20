@@ -29,6 +29,11 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 ## 2026-12-20
 
+### CMDB-20 — E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI
+Статус: In Progress
+
+- начать реализацию ядра CMDB (E2.1–E2.3)
+
 ### CMDB-19 — Подготовить продуктовое описание CMDB (product.md)
 Статус: Done
 
@@ -180,9 +185,6 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
-
-### CMDB-20 — E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI
-Статус: In Progress
 
 ### CMDB-2 — Проработка требований для CMDB
 Статус: In Progress

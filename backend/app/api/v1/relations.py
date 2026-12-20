@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import or_, select
@@ -8,47 +9,159 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.core.security import Role, User, require
-from app.models import CI, Relation, RelationType
-from app.schemas import RelationIn, RelationOut, RelationTypeIn, RelationTypeOut
+from app.models import CI, Relation, RelationTemplate, RelationType
+from app.models.relation import MEMBER_OF_ID
+from app.schemas import RelationIn, RelationOut, RelationTypeIn, RelationTypeOut, RelationTypeUpdate
 from app.services import audit
 from app.services.attributes import (
     AttributeValidationError,
-    validate_attributes,
-    validate_network_flow,
+    validate_relation_attributes,
 )
+from app.services.permissions import require_ci_editor
+from app.services.relation_types import relation_type_conflicts, validate_relation_type
 
 router = APIRouter(tags=["relations"])
 
 
 @router.get("/relation-types", response_model=list[RelationTypeOut])
 async def list_relation_types(
-    session: AsyncSession = Depends(get_session), _: User = Depends(require(Role.VIEWER))
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
 ):
     return (await session.scalars(select(RelationType).order_by(RelationType.name))).all()
+
+
+@router.get("/relation-types/{type_id}", response_model=RelationTypeOut)
+async def get_relation_type(
+    type_id: int,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
+):
+    obj = await session.get(RelationType, type_id)
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    return obj
 
 
 @router.post("/relation-types", response_model=RelationTypeOut, status_code=201)
 async def create_relation_type(
     data: RelationTypeIn,
-    session: AsyncSession = Depends(get_session),
-    user: User = Depends(require(Role.ADMIN)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.ADMIN))],
 ):
+    if data.code in {"member_of", "network_flow"}:
+        raise HTTPException(status.HTTP_409_CONFLICT, {"code": "Зарезервированный тип связи"})
+    try:
+        await validate_relation_type(
+            session, data.code, data.attribute_schema, data.allowed_pairs, data.key_attributes
+        )
+    except AttributeValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
     obj = RelationType(**data.model_dump(), created_by=user.username, updated_by=user.username)
     session.add(obj)
-    await session.flush()
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, {"code": "Тип уже существует"}) from exc
     audit.record(
-        session, entity="relation_type", entity_id=obj.id, action="create", actor=user.username,
+        session,
+        entity="relation_type",
+        entity_id=obj.id,
+        action="create",
+        actor=user.username,
         changes=audit.diff({}, data.model_dump()),
     )
     await session.commit()
     return obj
 
 
+@router.patch("/relation-types/{type_id}", response_model=RelationTypeOut)
+async def update_relation_type(
+    type_id: int,
+    data: RelationTypeUpdate,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.ADMIN))],
+):
+    obj = await session.scalar(
+        select(RelationType).where(RelationType.id == type_id).with_for_update()
+    )
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    patch = data.model_dump(exclude_unset=True)
+    for field, value in patch.items():
+        if value is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    changes = audit.diff({k: getattr(obj, k) for k in patch}, patch)
+    if not changes:
+        return obj
+    schema = patch.get("attribute_schema", obj.attribute_schema)
+    pairs = patch.get("allowed_pairs", obj.allowed_pairs)
+    keys = patch.get("key_attributes", obj.key_attributes)
+    try:
+        await validate_relation_type(session, obj.code, schema, pairs, keys)
+    except AttributeValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
+    if changes.keys() & {"attribute_schema", "allowed_pairs", "key_attributes"}:
+        conflicts = await relation_type_conflicts(session, obj, schema, pairs, keys)
+        if conflicts:
+            raise HTTPException(status.HTTP_409_CONFLICT, {"conflicts": conflicts})
+    for key, value in patch.items():
+        setattr(obj, key, value)
+    obj.updated_by = user.username
+    audit.record(
+        session,
+        entity="relation_type",
+        entity_id=type_id,
+        action="update",
+        actor=user.username,
+        changes=changes,
+    )
+    await session.commit()
+    return obj
+
+
+@router.delete("/relation-types/{type_id}", status_code=204)
+async def delete_relation_type(
+    type_id: int,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.ADMIN))],
+):
+    obj = await session.scalar(
+        select(RelationType).where(RelationType.id == type_id).with_for_update()
+    )
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    if obj.is_system:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Встроенный тип нельзя удалить")
+    for model in (Relation, RelationTemplate):
+        if (
+            await session.scalar(select(model.id).where(model.type_id == type_id).limit(1))
+            is not None
+        ):
+            raise HTTPException(status.HTTP_409_CONFLICT, "Тип используется связями или шаблонами")
+    fields = RelationTypeOut.model_validate(obj).model_dump()
+    await session.delete(obj)
+    audit.record(
+        session,
+        entity="relation_type",
+        entity_id=type_id,
+        action="delete",
+        actor=user.username,
+        changes=audit.diff(fields, {}),
+    )
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Тип используется") from exc
+
+
 @router.get("/relations", response_model=list[RelationOut])
 async def list_relations(
     ci_id: uuid.UUID,
-    session: AsyncSession = Depends(get_session),
-    _: User = Depends(require(Role.VIEWER)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
 ):
     """Все входящие и исходящие связи CI."""
     stmt = select(Relation).where(
@@ -61,33 +174,44 @@ async def list_relations(
 @router.post("/relations", response_model=RelationOut, status_code=201)
 async def create_relation(
     data: RelationIn,
-    session: AsyncSession = Depends(get_session),
-    user: User = Depends(require(Role.EDITOR)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.EDITOR))],
 ):
-    rtype = await session.get(RelationType, data.type_id)
-    source = await session.get(CI, data.source_id)
-    target = await session.get(CI, data.target_id)
+    rtype = await session.scalar(
+        select(RelationType).where(RelationType.id == data.type_id).with_for_update(read=True)
+    )
+    # Блокируем оба CI в одном порядке, чтобы удаление не оставило живую связь.
+    cis = await session.scalars(
+        select(CI)
+        .where(CI.id.in_([data.source_id, data.target_id]))
+        .order_by(CI.id)
+        .with_for_update(of=CI)
+    )
+    endpoints = {ci.id: ci for ci in cis}
+    source = endpoints.get(data.source_id)
+    target = endpoints.get(data.target_id)
     if rtype is None or source is None or target is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown relation type or CI")
     if source.deleted_at or target.deleted_at:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "CI is deleted")
     if data.source_id == data.target_id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Self-link is not allowed")
+    # FR-21: членство создаётся только одновременно с самим CI.
+    if rtype.id == MEMBER_OF_ID:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Членство CI в ИС нельзя изменить")
+    await require_ci_editor(session, user, source)
     pair = {"source": source.type.code, "target": target.type.code}
     allowed = not rtype.allowed_pairs or pair in rtype.allowed_pairs
-    if rtype.code == "member_of":
-        allowed = (
-            source.type.code != "information_system" and target.type.code == "information_system"
-        )
     if not allowed:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             f"{rtype.code} is not allowed between {pair['source']} and {pair['target']}",
         )
     try:
-        validate_attributes(rtype.attribute_schema, data.attributes)
+        validate_relation_attributes(
+            rtype.code, rtype.attribute_schema, rtype.key_attributes, data.attributes
+        )
         if rtype.code == "network_flow":
-            validate_network_flow(data.attributes)
             if any(rule["source"] == "template" for rule in data.attributes["rules"]):
                 raise AttributeValidationError(
                     {"rules": "Источник template задаётся при применении шаблона"}
@@ -99,10 +223,22 @@ async def create_relation(
     try:
         await session.flush()
     except IntegrityError as exc:
+        await session.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "Relation already exists") from exc
     audit.record(
-        session, entity="relation", entity_id=rel.id, action="create", actor=user.username,
-        changes=audit.diff({}, {k: str(v) for k, v in data.model_dump().items()}),
+        session,
+        entity="relation",
+        entity_id=rel.id,
+        action="create",
+        actor=user.username,
+        changes=audit.diff(
+            {},
+            {
+                **data.model_dump(exclude={"source_id", "target_id"}),
+                "source_id": str(data.source_id),
+                "target_id": str(data.target_id),
+            },
+        ),
     )
     await session.commit()
     return rel
@@ -111,13 +247,35 @@ async def create_relation(
 @router.delete("/relations/{relation_id}", status_code=204)
 async def delete_relation(
     relation_id: uuid.UUID,
-    session: AsyncSession = Depends(get_session),
-    user: User = Depends(require(Role.EDITOR)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.EDITOR))],
 ):
     rel = await session.get(Relation, relation_id)
     if rel is None or rel.deleted_at is not None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
+    source = await session.scalar(
+        select(CI).where(CI.id == rel.source_id, CI.deleted_at.is_(None)).with_for_update(of=CI)
+    )
+    if source is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    await require_ci_editor(session, user, source)
+    rel = await session.scalar(
+        select(Relation)
+        .where(Relation.id == relation_id, Relation.deleted_at.is_(None))
+        .with_for_update()
+    )
+    if rel is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    if rel.type_id == MEMBER_OF_ID:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Членство CI в ИС нельзя изменить")
     rel.deleted_at = datetime.now(UTC)
     rel.updated_by = user.username
-    audit.record(session, entity="relation", entity_id=rel.id, action="delete", actor=user.username)
+    audit.record(
+        session,
+        entity="relation",
+        entity_id=rel.id,
+        action="delete",
+        actor=user.username,
+        changes=audit.diff({"deleted_at": None}, {"deleted_at": rel.deleted_at.isoformat()}),
+    )
     await session.commit()

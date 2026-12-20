@@ -3,15 +3,18 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_session
 from app.core.security import Role, User, require
-from app.models import CI, CIStatus, CIType, Relation
-from app.schemas import CIIn, CIOut, CIUpdate, Direction, Graph, Page
+from app.models import CI, CIStatus, CIType, ISEditor, Relation
+from app.models.relation import MEMBER_OF_ID
+from app.schemas import CIIn, CIOut, CIUpdate, Direction, Graph, ISEditorIn, ISEditorOut, Page
 from app.services import audit, graph
 from app.services.attributes import AttributeValidationError, validate_attributes
+from app.services.permissions import require_ci_editor, require_is_editor
 
 router = APIRouter(prefix="/cis", tags=["cis"])
 
@@ -22,8 +25,11 @@ def _snapshot(ci: CI) -> dict:
     return {k: getattr(ci, k) for k in _AUDITED}
 
 
-async def _get_alive(session: AsyncSession, ci_id: uuid.UUID) -> CI:
-    ci = await session.get(CI, ci_id)
+async def _get_alive(session: AsyncSession, ci_id: uuid.UUID, *, lock: bool = False) -> CI:
+    stmt = select(CI).where(CI.id == ci_id, CI.deleted_at.is_(None))
+    if lock:
+        stmt = stmt.with_for_update(of=CI)
+    ci = await session.scalar(stmt)
     if ci is None or ci.deleted_at is not None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     return ci
@@ -33,13 +39,32 @@ def _validate(ci_type: CIType, attributes: dict) -> None:
     try:
         validate_attributes(ci_type.attribute_schema, attributes)
     except AttributeValidationError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {"attributes": exc.errors}) from exc
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, {"attributes": exc.errors}
+        ) from exc
+
+
+async def _validate_system_code(
+    session: AsyncSession, type_id: int, code: object, exclude_id: uuid.UUID | None = None
+) -> None:
+    # FR-20: код ИС уникален среди живых ИС. Изменения сериализует блокировка типа.
+    if not isinstance(code, str) or not code.strip():
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, {"attributes": {"code": "Обязательное поле"}}
+        )
+    stmt = select(CI.id).where(
+        CI.type_id == type_id, CI.deleted_at.is_(None), CI.attributes["code"].astext == code
+    )
+    if exclude_id is not None:
+        stmt = stmt.where(CI.id != exclude_id)
+    if await session.scalar(stmt.limit(1)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, {"attributes": {"code": "Код ИС уже занят"}})
 
 
 @router.get("", response_model=Page[CIOut])
 async def list_cis(
-    session: AsyncSession = Depends(get_session),
-    _: User = Depends(require(Role.VIEWER)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
     type_id: int | None = None,
     status_: Annotated[list[CIStatus] | None, Query(alias="status")] = None,
     owner: str | None = None,
@@ -68,8 +93,8 @@ async def list_cis(
 @router.get("/{ci_id}", response_model=CIOut)
 async def get_ci(
     ci_id: uuid.UUID,
-    session: AsyncSession = Depends(get_session),
-    _: User = Depends(require(Role.VIEWER)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
 ):
     return await _get_alive(session, ci_id)
 
@@ -77,19 +102,80 @@ async def get_ci(
 @router.post("", response_model=CIOut, status_code=status.HTTP_201_CREATED)
 async def create_ci(
     data: CIIn,
-    session: AsyncSession = Depends(get_session),
-    user: User = Depends(require(Role.EDITOR)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.EDITOR))],
 ):
     if (ci_type := await session.get(CIType, data.type_id)) is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {"type_id": "Unknown type"})
+    # FR-6: создание CI и изменение схемы типа сериализуются до проверки атрибутов.
+    locked_type = await session.scalar(
+        select(CIType.id)
+        .where(CIType.id == ci_type.id)
+        .with_for_update(read=ci_type.code != "information_system")
+    )
+    if locked_type is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {"type_id": "Unknown type"})
+    await session.refresh(ci_type)
+    # FR-20, FR-21: ИС создаёт admin, остальные CI создаются только внутри живой ИС.
+    if ci_type.code == "information_system":
+        if not user.has(Role.ADMIN):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Role cmdb-admin required")
+        if data.is_id is not None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "ИС не может входить в ИС")
+    else:
+        if data.is_id is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY, {"is_id": "Обязательное поле"}
+            )
+        system = await _get_alive(session, data.is_id, lock=True)
+        if system.type.code != "information_system":
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {"is_id": "Укажите ИС"})
+        await require_is_editor(session, user, system.id)
     _validate(ci_type, data.attributes)
-    ci = CI(**data.model_dump(), created_by=user.username, updated_by=user.username)
+    if ci_type.code == "information_system":
+        await _validate_system_code(session, ci_type.id, data.attributes.get("code"))
+    ci = CI(
+        **data.model_dump(exclude={"is_id"}), created_by=user.username, updated_by=user.username
+    )
     session.add(ci)
-    await session.flush()
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "CI already exists") from exc
     audit.record(
-        session, entity="ci", entity_id=ci.id, action="create", actor=user.username,
+        session,
+        entity="ci",
+        entity_id=ci.id,
+        action="create",
+        actor=user.username,
         changes=audit.diff({}, _snapshot(ci)),
     )
+    if data.is_id is not None:
+        membership = Relation(
+            type_id=MEMBER_OF_ID,
+            source_id=ci.id,
+            target_id=data.is_id,
+            created_by=user.username,
+            updated_by=user.username,
+        )
+        session.add(membership)
+        await session.flush()
+        audit.record(
+            session,
+            entity="relation",
+            entity_id=membership.id,
+            action="create",
+            actor=user.username,
+            changes=audit.diff(
+                {},
+                {
+                    "type_id": MEMBER_OF_ID,
+                    "source_id": str(ci.id),
+                    "target_id": str(data.is_id),
+                },
+            ),
+        )
     await session.commit()
     return ci
 
@@ -98,22 +184,51 @@ async def create_ci(
 async def update_ci(
     ci_id: uuid.UUID,
     data: CIUpdate,
-    session: AsyncSession = Depends(get_session),
-    user: User = Depends(require(Role.EDITOR)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.EDITOR))],
 ):
-    ci = await _get_alive(session, ci_id)
     patch = data.model_dump(exclude_unset=True)
     if "attributes" in patch:
+        # Порядок блокировок совпадает с созданием ИС: сначала тип, затем CI.
+        ci_type = await session.scalar(
+            select(CIType).join(CI, CI.type_id == CIType.id).where(CI.id == ci_id)
+        )
+        if ci_type is not None:
+            await session.scalar(
+                select(CIType.id)
+                .where(CIType.id == ci_type.id)
+                .with_for_update(read=ci_type.code != "information_system")
+            )
+            await session.refresh(ci_type)
+    ci = await _get_alive(session, ci_id, lock=True)
+    await require_ci_editor(session, user, ci)
+    for field in ("name", "status", "tags", "attributes"):
+        if field in patch and patch[field] is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    if "attributes" in patch:
         _validate(ci.type, patch["attributes"])
-    old = _snapshot(ci)
+        if ci.type.code == "information_system":
+            await _validate_system_code(session, ci.type_id, patch["attributes"].get("code"), ci.id)
+    changes = audit.diff({k: getattr(ci, k) for k in patch}, patch)
+    # FR-16: не изменяем автора, время или версию при сохранении без правок.
+    if not changes:
+        return ci
     for k, v in patch.items():
         setattr(ci, k, v)
     ci.updated_by = user.username
     audit.record(
-        session, entity="ci", entity_id=ci.id, action="update", actor=user.username,
-        changes=audit.diff(old, _snapshot(ci)),
+        session,
+        entity="ci",
+        entity_id=ci.id,
+        action="update",
+        actor=user.username,
+        changes=changes,
     )
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "CI already exists") from exc
     await session.refresh(ci)
     return ci
 
@@ -121,29 +236,129 @@ async def update_ci(
 @router.delete("/{ci_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_ci(
     ci_id: uuid.UUID,
-    session: AsyncSession = Depends(get_session),
-    user: User = Depends(require(Role.EDITOR)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.EDITOR))],
 ):
-    ci = await _get_alive(session, ci_id)
+    ci = await _get_alive(session, ci_id, lock=True)
+    await require_ci_editor(session, user, ci)
+    if ci.type.code == "information_system":
+        member = await session.scalar(
+            select(Relation.id)
+            .join(CI, CI.id == Relation.source_id)
+            .where(
+                Relation.target_id == ci_id,
+                Relation.type_id == MEMBER_OF_ID,
+                Relation.deleted_at.is_(None),
+                CI.deleted_at.is_(None),
+            )
+            .limit(1)
+        )
+        if member is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "ИС содержит действующие CI")
     now = datetime.now(UTC)
     ci.deleted_at = now
     ci.updated_by = user.username
     # FR-4: связи удалённого CI тоже помечаются удалёнными
-    await session.execute(
-        update(Relation)
+    relations = await session.scalars(
+        select(Relation)
         .where(Relation.deleted_at.is_(None))
         .where(or_(Relation.source_id == ci_id, Relation.target_id == ci_id))
-        .values(deleted_at=now, updated_by=user.username)
+        .order_by(Relation.id)
+        .with_for_update()
     )
-    audit.record(session, entity="ci", entity_id=ci.id, action="delete", actor=user.username)
+    changes = audit.diff({"deleted_at": None}, {"deleted_at": now.isoformat()})
+    for relation in relations:
+        relation.deleted_at = now
+        relation.updated_by = user.username
+        audit.record(
+            session,
+            entity="relation",
+            entity_id=relation.id,
+            action="delete",
+            actor=user.username,
+            changes=changes,
+        )
+    audit.record(
+        session, entity="ci", entity_id=ci.id, action="delete", actor=user.username, changes=changes
+    )
+    await session.commit()
+
+
+async def _get_system(session: AsyncSession, is_id: uuid.UUID, *, lock: bool = False) -> CI:
+    system = await _get_alive(session, is_id, lock=lock)
+    if system.type.code != "information_system":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "ИС не найдена")
+    return system
+
+
+@router.get("/{is_id}/editors", response_model=list[ISEditorOut])
+async def list_is_editors(
+    is_id: uuid.UUID,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
+):
+    await _get_system(session, is_id)
+    return (
+        await session.scalars(
+            select(ISEditor).where(ISEditor.is_id == is_id).order_by(ISEditor.username)
+        )
+    ).all()
+
+
+@router.post("/{is_id}/editors", response_model=ISEditorOut, status_code=201)
+async def add_is_editor(
+    is_id: uuid.UUID,
+    data: ISEditorIn,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.ADMIN))],
+):
+    # FR-22: блокировка ИС сериализует изменение перечня с удалением ИС.
+    await _get_system(session, is_id, lock=True)
+    if await session.get(ISEditor, (is_id, data.username)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "УЗ уже в перечне ИС")
+    editor = ISEditor(is_id=is_id, username=data.username, created_by=user.username)
+    session.add(editor)
+    await session.flush()
+    audit.record(
+        session,
+        entity="is_editor",
+        entity_id=is_id,
+        action="create",
+        actor=user.username,
+        changes=audit.diff({}, {"username": data.username}),
+    )
+    await session.commit()
+    return editor
+
+
+@router.delete("/{is_id}/editors/{username}", status_code=204)
+async def delete_is_editor(
+    is_id: uuid.UUID,
+    username: str,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.ADMIN))],
+):
+    await _get_system(session, is_id, lock=True)
+    editor = await session.get(ISEditor, (is_id, username))
+    if editor is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    await session.delete(editor)
+    audit.record(
+        session,
+        entity="is_editor",
+        entity_id=is_id,
+        action="delete",
+        actor=user.username,
+        changes=audit.diff({"username": username}, {}),
+    )
     await session.commit()
 
 
 @router.get("/{ci_id}/graph", response_model=Graph)
 async def ci_graph(
     ci_id: uuid.UUID,
-    session: AsyncSession = Depends(get_session),
-    _: User = Depends(require(Role.VIEWER)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
     depth: Annotated[int, Query(ge=1, le=5)] = 2,
     direction: Direction = "both",
 ):
@@ -154,8 +369,8 @@ async def ci_graph(
 @router.get("/{ci_id}/impact", response_model=Graph)
 async def ci_impact(
     ci_id: uuid.UUID,
-    session: AsyncSession = Depends(get_session),
-    _: User = Depends(require(Role.VIEWER)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
     depth: Annotated[int, Query(ge=1, le=10)] = 10,
 ):
     """FR-10: всё, что транзитивно зависит от CI."""

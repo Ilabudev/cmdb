@@ -78,7 +78,9 @@ async def neighbourhood(
     ).all()
     return Graph(
         nodes=[
-            GraphNode(id=n.id, name=n.name, type_code=n.type_code, status=n.status, depth=depths[n.id])
+            GraphNode(
+                id=n.id, name=n.name, type_code=n.type_code, status=n.status, depth=depths[n.id]
+            )
             for n in nodes
         ],
         edges=[

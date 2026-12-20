@@ -15,8 +15,8 @@ router = APIRouter(prefix="/audit", tags=["audit"])
 
 @router.get("", response_model=list[AuditEventOut])
 async def list_events(
-    session: AsyncSession = Depends(get_session),
-    _: User = Depends(require(Role.VIEWER)),
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
     entity: str | None = None,
     entity_id: str | None = None,
     actor: str | None = None,

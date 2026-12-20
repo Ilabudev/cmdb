@@ -18,6 +18,8 @@ class RelationType(Base, Timestamped):
         CheckConstraint(f"(id = {MEMBER_OF_ID}) = (code = 'member_of')", name="member_of_id"),
     )
     attribute_schema: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    # FR-32: для network_flow это ключи правил, для остальных — ключи атрибутов связи.
+    key_attributes: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     code: Mapped[str] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(String(255))  # «работает на»
     reverse_name: Mapped[str] = mapped_column(String(255))  # «хостит»

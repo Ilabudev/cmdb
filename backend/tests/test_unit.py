@@ -4,7 +4,13 @@ from fastapi.testclient import TestClient
 from app.core.security import Role, User, _extract_roles
 from app.main import create_app
 from app.seed import CI_TYPES
-from app.services.attributes import AttributeValidationError, check_schema, validate_attributes
+from app.services.attributes import (
+    AttributeValidationError,
+    attribute_key,
+    check_schema,
+    removed_attribute_paths,
+    validate_attributes,
+)
 from app.services.audit import diff
 
 
@@ -57,6 +63,20 @@ def test_missing_attributes_and_nested_field_errors():
     with pytest.raises(AttributeValidationError) as exc:
         validate_attributes(schema, {"rules": [{}]})
     assert set(exc.value.errors) == {"name", "ip", "rules.0.protocol", "rules.0.port"}
+
+
+def test_removed_nested_attributes_reported():
+    old = {"properties": {"rules": {"items": {"properties": {"port": {}, "comment": {}}}}}}
+    new = {"properties": {"rules": {"items": {"properties": {"port": {}}}}}}
+    value = {"rules": [{"port": "80", "comment": "first"}, {"port": "443"}]}
+    assert removed_attribute_paths(old, new, value) == ["rules.0.comment"]
+
+
+def test_key_values_use_json_equality():
+    assert attribute_key({"key": {"a": 1, "b": True}}, ["key"]) == attribute_key(
+        {"key": {"b": True, "a": 1.0}}, ["key"]
+    )
+    assert attribute_key({"key": True}, ["key"]) != attribute_key({"key": 1}, ["key"])
 
 
 @pytest.mark.parametrize("code,name,icon,schema", CI_TYPES)

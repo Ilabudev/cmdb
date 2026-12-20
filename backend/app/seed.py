@@ -8,46 +8,19 @@ from app.core.db import SessionLocal
 from app.models import CI, CIType, RelationType
 from app.models.relation import MEMBER_OF_ID
 from app.services import audit
-
-
-def _obj(required: list[str] | None = None, **props: dict) -> dict:
-    return {"type": "object", "properties": props, "required": required or []}
-
+from app.services.attributes import FLOW_SCHEMA, object_schema
 
 _STR = {"type": "string"}
 _INT = {"type": "integer", "minimum": 0}
 _NUM = {"type": "number", "minimum": 0}
 _IP = {"type": "string", "format": "ipv4"}
 
-FLOW_RULE = _obj(
-    ["protocol", "description", "source"],
-    protocol={"enum": ["tcp", "udp", "icmp", "any"]},
-    port={"type": "string", "pattern": "^[1-9][0-9]{0,4}(-[1-9][0-9]{0,4})?$"},
-    description={"type": "string", "minLength": 1},
-    source={"type": "string", "pattern": "^(manual|import|template|api:.+)$"},
-    template_id={"type": "string", "format": "uuid"},
-    template_version={"type": "integer", "minimum": 1},
-)
-FLOW_RULE["allOf"] = [
-    {
-        "if": {"properties": {"protocol": {"enum": ["tcp", "udp"]}}},
-        "then": {"required": ["port"]},
-        "else": {"not": {"required": ["port"]}},
-    },
-    {
-        "if": {"properties": {"source": {"const": "template"}}},
-        "then": {"required": ["template_id", "template_version"]},
-        "else": {"properties": {"template_id": False, "template_version": False}},
-    },
-]
-FLOW_SCHEMA = _obj(["rules"], rules={"type": "array", "minItems": 1, "items": FLOW_RULE})
-
 CI_TYPES = [
     (
         "information_system",
         "Информационная система",
         "system",
-        _obj(
+        object_schema(
             ["code", "kind", "criticality"],
             code={"type": "string", "minLength": 1},
             kind={"enum": ["business", "infrastructure"]},
@@ -64,19 +37,23 @@ CI_TYPES = [
         "server",
         "Физический сервер",
         "server",
-        _obj(vendor=_STR, model=_STR, serial=_STR, cpu=_INT, ram_gb=_INT, location=_STR, rack=_STR),
+        object_schema(
+            vendor=_STR, model=_STR, serial=_STR, cpu=_INT, ram_gb=_INT, location=_STR, rack=_STR
+        ),
     ),
     (
         "hypervisor",
         "Гипервизор/кластер",
         "cluster",
-        _obj(platform={"enum": ["vmware", "kvm", "hyper-v", "proxmox", "other"]}, version=_STR),
+        object_schema(
+            platform={"enum": ["vmware", "kvm", "hyper-v", "proxmox", "other"]}, version=_STR
+        ),
     ),
     (
         "vm",
         "Виртуальная машина",
         "vm",
-        _obj(
+        object_schema(
             ["ip"],
             cpu=_INT,
             ram_gb=_INT,
@@ -90,7 +67,7 @@ CI_TYPES = [
         "network_device",
         "Сетевое устройство",
         "router",
-        _obj(
+        object_schema(
             kind={"enum": ["switch", "router", "firewall", "load_balancer", "other"]},
             vendor=_STR,
             model=_STR,
@@ -101,22 +78,24 @@ CI_TYPES = [
         "network",
         "Сеть/подсеть",
         "network",
-        _obj(
+        object_schema(
             ["cidr"],
             cidr=_STR,
             vlan={"type": "integer", "minimum": 1, "maximum": 4094},
             gateway=_IP,
         ),
     ),
-    ("os", "Операционная система", "os", _obj(family=_STR, version=_STR)),
-    ("software", "ПО/приложение", "app", _obj(vendor=_STR, version=_STR)),
+    ("os", "Операционная система", "os", object_schema(family=_STR, version=_STR)),
+    ("software", "ПО/приложение", "app", object_schema(vendor=_STR, version=_STR)),
     (
         "database",
         "СУБД/база",
         "database",
-        _obj(engine=_STR, version=_STR, port={"type": "integer", "minimum": 1, "maximum": 65535}),
+        object_schema(
+            engine=_STR, version=_STR, port={"type": "integer", "minimum": 1, "maximum": 65535}
+        ),
     ),
-    ("storage", "СХД", "storage", _obj(vendor=_STR, model=_STR, capacity_tb=_NUM)),
+    ("storage", "СХД", "storage", object_schema(vendor=_STR, model=_STR, capacity_tb=_NUM)),
 ]
 
 RELATION_TYPES = [
@@ -166,7 +145,9 @@ async def seed() -> None:
                 )
             elif code == "network_flow":
                 fields.update(
-                    allowed_pairs=[{"source": "vm", "target": "vm"}], attribute_schema=FLOW_SCHEMA
+                    allowed_pairs=[{"source": "vm", "target": "vm"}],
+                    attribute_schema=FLOW_SCHEMA,
+                    key_attributes=["protocol", "port"],
                 )
             await insert(RelationType(**fields, **authors), "relation_type", fields)
 

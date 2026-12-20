@@ -15,9 +15,17 @@ async def require_is_editor(session: AsyncSession, user: User, is_id: uuid.UUID)
     if user.has(Role.ADMIN):
         return
     if user.has(Role.EDITOR):
-        editor = await session.get(ISEditor, (is_id, user.username))
-        if editor is not None:
-            return
+        # Изменение перечня УЗ и запись CI должны выполняться последовательно.
+        system_id = await session.scalar(
+            select(CI.id)
+            .join(CIType, CIType.id == CI.type_id)
+            .where(CI.id == is_id, CI.deleted_at.is_(None), CIType.code == "information_system")
+            .with_for_update(of=CI)
+        )
+        if system_id is not None:
+            editor = await session.get(ISEditor, (is_id, user.username))
+            if editor is not None:
+                return
     raise HTTPException(status.HTTP_403_FORBIDDEN, "Нет права на изменение CI в этой ИС")
 
 
