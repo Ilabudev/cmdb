@@ -37,6 +37,7 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 ### CMDB-16 — Подключить GSD Core и согласовать существующую документацию проекта, пройти этап discuss для фазы E2
 Статус: Done
 
+- статус задачи CMDB-16 в журнале — Done
 - убрать лишние пробелы перед MR
 - Удален дубль
 - зафиксировать решения обсуждения E2
@@ -173,6 +174,9 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
+
+### CMDB-19 — Подготовить продуктовое описание CMDB (product.md)
+Статус: In Progress
 
 ### CMDB-2 — Проработка требований для CMDB
 Статус: In Progress
