@@ -29,6 +29,11 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 ## 2026-12-19
 
+### CMDB-18 — Разработать продуктовую стратегию CMDB
+Статус: To Do
+
+- подготовить черновик продуктовой стратегии
+
 ### CMDB-17 — Разработать дизайн-систему интерфейса CMDB
 Статус: In Progress
 
@@ -153,9 +158,6 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
-
-### CMDB-18 — Разработать продуктовую стратегию CMDB
-Статус: To Do
 
 ### CMDB-2 — Проработка требований для CMDB
 Статус: In Progress
