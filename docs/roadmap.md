@@ -6,7 +6,7 @@
 
 | Задача | Работа | Jira | Статус |
 |---|---|---|---|
-| CMDB-2 | Подготовлены `requirements.md` и `scenarios.md` v0.2; открытые вопросы вынесены в раздел 9 требований | [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) | In Progress |
+| CMDB-2 | Подготовлены `requirements.md` и `scenarios.md` v0.2; открытые вопросы вынесены в раздел 9 требований | [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) | Done |
 
 ## E0. Основа (сделано)
 
@@ -117,5 +117,5 @@
 | E9.2 | Покрытие сервисного слоя ≥ 70 %, отчёт в CI | — | не заведена |
 | E9.3 | OpenAPI: описания, примеры, версия `/api/v1`; регенерация фронтовых типов | — | не заведена |
 | E9.4 | `docker compose up` с нуля: БД, миграции, сид, API, UI, Keycloak; проверка README | — | не заведена |
-| E9.5 | Приёмка по scenarios.md: прогон С1–С12, список расхождений, правки требований | [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) | In Progress |
-| E9.6 | Разбор открытых вопросов (раздел 9 требований), решения — в раздел 8 | [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) | In Progress |
+| E9.5 | Приёмка по scenarios.md: прогон С1–С12, список расхождений, правки требований | [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) | Done |
+| E9.6 | Разбор открытых вопросов (раздел 9 требований), решения — в раздел 8 | [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) | Done |

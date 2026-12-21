@@ -5,7 +5,7 @@
   },
   "CMDB-2": {
     "title": "Проработка требований для CMDB",
-    "status": "In Progress"
+    "status": "Done"
   },
   "CMDB-3": {
     "title": "Подключение к gitlab",
@@ -65,11 +65,11 @@
   },
   "CMDB-17": {
     "title": "Разработать дизайн-систему интерфейса CMDB",
-    "status": "In Progress"
+    "status": "Done"
   },
   "CMDB-18": {
     "title": "Разработать продуктовую стратегию CMDB",
-    "status": "To Do"
+    "status": "Done"
   },
   "CMDB-19": {
     "title": "Подготовить продуктовое описание CMDB (product.md)",
@@ -78,5 +78,9 @@
   "CMDB-20": {
     "title": "E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI",
     "status": "Done"
+  },
+  "CMDB-21": {
+    "title": "UX и макет интерфейса сетевых взаимодействий ИС (С10)",
+    "status": "In Progress"
   }
 }
