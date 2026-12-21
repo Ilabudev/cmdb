@@ -61,7 +61,13 @@ async def test_s12_access_and_membership(api_client, api_user, systems, db):
         )
     ).status_code == 403
     assert (
-        await api_client.patch(f"/api/v1/cis/{own_id}", json={"name": "forbidden"})
+        await api_client.patch(
+            f"/api/v1/cis/{own_id}",
+            json={
+                "name": "forbidden",
+                "updated_at": (await api_client.get(f"/api/v1/cis/{own_id}")).json()["updated_at"],
+            },
+        )
     ).status_code == 403
     assert (
         await api_client.post(f"/api/v1/cis/{own_id}/editors", json={"username": "another"})
@@ -70,6 +76,7 @@ async def test_s12_access_and_membership(api_client, api_user, systems, db):
     response = await create_server(api_client, types, own_id)
     assert response.status_code == 201, response.text
     ci_id = response.json()["id"]
+    current_timestamp = response.json()["updated_at"]
     membership = await db.scalar(
         select(Relation).where(
             Relation.source_id == uuid.UUID(ci_id),
@@ -77,11 +84,15 @@ async def test_s12_access_and_membership(api_client, api_user, systems, db):
         )
     )
     assert str(membership.target_id) == own_id
+    response = await api_client.patch(
+        f"/api/v1/cis/{ci_id}", json={"description": "changed", "updated_at": current_timestamp}
+    )
+    assert response.status_code == 200, response.text
+    current_timestamp = response.json()["updated_at"]
     assert (
-        await api_client.patch(f"/api/v1/cis/{ci_id}", json={"description": "changed"})
-    ).status_code == 200
-    assert (
-        await api_client.patch(f"/api/v1/cis/{ci_id}", json={"is_id": other_id})
+        await api_client.patch(
+            f"/api/v1/cis/{ci_id}", json={"is_id": other_id, "updated_at": current_timestamp}
+        )
     ).status_code == 422
     assert (await api_client.delete(f"/api/v1/relations/{membership.id}")).status_code == 409
     api_user.roles = {Role.ADMIN}
@@ -90,7 +101,9 @@ async def test_s12_access_and_membership(api_client, api_user, systems, db):
     api_user.roles = {Role.EDITOR}
     assert (await api_client.get(f"/api/v1/cis/{ci_id}")).status_code == 200
     assert (
-        await api_client.patch(f"/api/v1/cis/{ci_id}", json={"description": "denied"})
+        await api_client.patch(
+            f"/api/v1/cis/{ci_id}", json={"description": "denied", "updated_at": current_timestamp}
+        )
     ).status_code == 403
     assert (await api_client.delete(f"/api/v1/cis/{ci_id}")).status_code == 403
     events = (
@@ -170,7 +183,9 @@ async def test_unchanged_ci_and_type_do_not_change_metadata(api_client, api_user
     old_version = ci.version
     api_user.username = "operator"
     api_user.roles = {Role.EDITOR}
-    response = await api_client.patch(f"/api/v1/cis/{ci_id}", json={"name": old["name"]})
+    response = await api_client.patch(
+        f"/api/v1/cis/{ci_id}", json={"name": old["name"], "updated_at": old["updated_at"]}
+    )
     assert response.status_code == 200, response.text
     assert response.json() == old
     assert ci.version == old_version
@@ -209,9 +224,14 @@ async def test_system_code_unique_among_live_systems(api_client, systems):
     response = await api_client.post("/api/v1/cis", json=body)
     assert response.status_code == 409, response.text
     assert "code" in response.json()["detail"]["attributes"]
-    response = await api_client.patch(f"/api/v1/cis/{other_id}", json={"attributes": attrs})
+    timestamp = (await api_client.get(f"/api/v1/cis/{other_id}")).json()["updated_at"]
+    response = await api_client.patch(
+        f"/api/v1/cis/{other_id}", json={"attributes": attrs, "updated_at": timestamp}
+    )
     assert response.status_code == 409, response.text
     assert (await api_client.delete(f"/api/v1/cis/{own_id}")).status_code == 204
-    response = await api_client.patch(f"/api/v1/cis/{other_id}", json={"attributes": attrs})
+    response = await api_client.patch(
+        f"/api/v1/cis/{other_id}", json={"attributes": attrs, "updated_at": timestamp}
+    )
     assert response.status_code == 200, response.text
     assert response.json()["attributes"]["code"] == "BILLING"

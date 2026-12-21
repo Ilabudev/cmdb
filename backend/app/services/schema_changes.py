@@ -13,7 +13,7 @@ from app.services import audit
 from app.services.attributes import (
     AttributeValidationError,
     prune_removed_attributes,
-    validate_attributes,
+    validate_ci_attributes,
 )
 
 
@@ -106,12 +106,7 @@ async def plan_ci_schema_change(
     for ci in await session.scalars(stmt):
         attributes, removed = prune_removed_attributes(obj.attribute_schema, schema, ci.attributes)
         try:
-            validate_attributes(schema, attributes)
-            # FR-20: обязательные реквизиты ИС нельзя удалить из живой записи.
-            if obj.code == "information_system":
-                validate_attributes({"required": ["code", "kind", "criticality"]}, attributes)
-            if obj.code == "vm":
-                validate_attributes({"required": ["ip"]}, attributes)
+            validate_ci_attributes(obj.code, schema, attributes)
         except AttributeValidationError as exc:
             plan.conflicts.append(
                 TypeChangeConflict(id=str(ci.id), name=ci.name, fields=exc.errors)

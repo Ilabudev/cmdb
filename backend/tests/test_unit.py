@@ -10,6 +10,7 @@ from app.services.attributes import (
     check_schema,
     prune_removed_attributes,
     validate_attributes,
+    validate_ci_attributes,
 )
 from app.services.audit import diff
 
@@ -47,6 +48,20 @@ def test_attribute_validation():
     with pytest.raises(AttributeValidationError) as exc:
         validate_attributes(schema, {"cpu": "four"})
     assert "cpu" in exc.value.errors
+
+
+@pytest.mark.parametrize(
+    "code,attributes,field",
+    [
+        ("vm", {}, "ip"),
+        ("vm", {"ip": "invalid"}, "ip"),
+        ("information_system", {"code": "TEST", "kind": "business"}, "criticality"),
+    ],
+)
+def test_core_ci_attributes_are_required(code, attributes, field):
+    with pytest.raises(AttributeValidationError) as exc:
+        validate_ci_attributes(code, {}, attributes)
+    assert field in exc.value.errors
 
 
 def test_missing_attributes_and_nested_field_errors():

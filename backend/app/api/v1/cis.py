@@ -1,4 +1,6 @@
+import re
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -6,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.db import get_session
 from app.core.security import Role, User, require
@@ -13,12 +16,12 @@ from app.models import CI, CIStatus, CIType, ISEditor, Relation
 from app.models.relation import MEMBER_OF_ID
 from app.schemas import CIIn, CIOut, CIUpdate, Direction, Graph, ISEditorIn, ISEditorOut, Page
 from app.services import audit, graph
-from app.services.attributes import AttributeValidationError, validate_attributes
+from app.services.attributes import AttributeValidationError, validate_ci_attributes
 from app.services.permissions import require_ci_editor, require_is_editor
 
 router = APIRouter(prefix="/cis", tags=["cis"])
 
-_AUDITED = ("name", "status", "owner", "description", "tags", "attributes")
+_AUDITED = ("type_id", "name", "status", "itsm_key", "owner", "description", "tags", "attributes")
 
 
 def _snapshot(ci: CI) -> dict:
@@ -28,16 +31,51 @@ def _snapshot(ci: CI) -> dict:
 async def _get_alive(session: AsyncSession, ci_id: uuid.UUID, *, lock: bool = False) -> CI:
     stmt = select(CI).where(CI.id == ci_id, CI.deleted_at.is_(None))
     if lock:
-        stmt = stmt.with_for_update(of=CI)
+        stmt = stmt.with_for_update(of=CI).execution_options(populate_existing=True)
     ci = await session.scalar(stmt)
     if ci is None or ci.deleted_at is not None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     return ci
 
 
+async def _ci_outputs(session: AsyncSession, items: Sequence[CI]) -> list[CIOut]:
+    if not items:
+        return []
+    memberships = dict(
+        (
+            await session.execute(
+                select(Relation.source_id, Relation.target_id).where(
+                    Relation.source_id.in_([ci.id for ci in items]),
+                    Relation.type_id == MEMBER_OF_ID,
+                    Relation.deleted_at.is_(None),
+                )
+            )
+        ).all()
+    )
+    return [
+        CIOut.model_validate(ci).model_copy(update={"is_id": memberships.get(ci.id)})
+        for ci in items
+    ]
+
+
+async def _ci_output(session: AsyncSession, ci: CI) -> CIOut:
+    return (await _ci_outputs(session, [ci]))[0]
+
+
+def _ci_integrity_error(exc: IntegrityError) -> HTTPException:
+    constraint = getattr(exc.orig, "constraint_name", None) or getattr(
+        exc.orig.__cause__, "constraint_name", None
+    )
+    if constraint == "uq_cis_itsm_key_alive":
+        return HTTPException(status.HTTP_409_CONFLICT, {"itsm_key": "Ключ ITSM уже используется"})
+    if constraint == "uq_cis_type_name_alive":
+        return HTTPException(status.HTTP_409_CONFLICT, {"name": "Имя CI уже используется"})
+    return HTTPException(status.HTTP_409_CONFLICT, "CI already exists")
+
+
 def _validate(ci_type: CIType, attributes: dict) -> None:
     try:
-        validate_attributes(ci_type.attribute_schema, attributes)
+        validate_ci_attributes(ci_type.code, ci_type.attribute_schema, attributes)
     except AttributeValidationError as exc:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, {"attributes": exc.errors}
@@ -61,6 +99,31 @@ async def _validate_system_code(
         raise HTTPException(status.HTTP_409_CONFLICT, {"attributes": {"code": "Код ИС уже занят"}})
 
 
+async def _vm_name(
+    session: AsyncSession, type_id: int, name: str, exclude_id: uuid.UUID | None = None
+) -> str:
+    # FR-1: DNS-имена ВМ регистронезависимы; нормализуем абсолютную запись с точкой.
+    normalized = name.removesuffix(".").lower()
+    if len(normalized) > 253 or any(
+        not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+        for label in normalized.split(".")
+    ):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, {"name": "Укажите допустимое DNS-имя"}
+        )
+    # Учитываем и записи, созданные до нормализации имён в API.
+    stmt = select(CI.id).where(
+        CI.type_id == type_id,
+        CI.deleted_at.is_(None),
+        func.lower(func.rtrim(CI.name, ".")) == normalized,
+    )
+    if exclude_id is not None:
+        stmt = stmt.where(CI.id != exclude_id)
+    if await session.scalar(stmt.limit(1)) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, {"name": "DNS-имя ВМ уже используется"})
+    return normalized
+
+
 @router.get("", response_model=Page[CIOut])
 async def list_cis(
     session: Annotated[AsyncSession, Depends(get_session)],
@@ -70,6 +133,7 @@ async def list_cis(
     owner: str | None = None,
     tag: Annotated[list[str] | None, Query()] = None,
     q: str | None = None,
+    itsm_key: Annotated[str | None, Query(min_length=1, max_length=255)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ):
@@ -85,9 +149,13 @@ async def list_cis(
         stmt = stmt.where(CI.tags.contains(tag))
     if q:
         stmt = stmt.where(or_(CI.name.ilike(f"%{q}%"), CI.description.ilike(f"%{q}%")))
+    if itsm_key is not None:
+        stmt = stmt.where(CI.itsm_key == itsm_key)
     total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
     items = (await session.scalars(stmt.order_by(CI.name).limit(limit).offset(offset))).all()
-    return Page(items=items, total=total or 0, limit=limit, offset=offset)
+    return Page(
+        items=await _ci_outputs(session, items), total=total or 0, limit=limit, offset=offset
+    )
 
 
 @router.get("/{ci_id}", response_model=CIOut)
@@ -96,7 +164,7 @@ async def get_ci(
     session: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require(Role.VIEWER))],
 ):
-    return await _get_alive(session, ci_id)
+    return await _ci_output(session, await _get_alive(session, ci_id))
 
 
 @router.post("", response_model=CIOut, status_code=status.HTTP_201_CREATED)
@@ -134,15 +202,16 @@ async def create_ci(
     _validate(ci_type, data.attributes)
     if ci_type.code == "information_system":
         await _validate_system_code(session, ci_type.id, data.attributes.get("code"))
-    ci = CI(
-        **data.model_dump(exclude={"is_id"}), created_by=user.username, updated_by=user.username
-    )
+    fields = data.model_dump(exclude={"is_id"})
+    if ci_type.code == "vm":
+        fields["name"] = await _vm_name(session, ci_type.id, data.name)
+    ci = CI(**fields, created_by=user.username, updated_by=user.username)
     session.add(ci)
     try:
         await session.flush()
     except IntegrityError as exc:
         await session.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "CI already exists") from exc
+        raise _ci_integrity_error(exc) from exc
     audit.record(
         session,
         entity="ci",
@@ -176,8 +245,9 @@ async def create_ci(
                 },
             ),
         )
+    result = CIOut.model_validate(ci).model_copy(update={"is_id": data.is_id})
     await session.commit()
-    return ci
+    return result
 
 
 @router.patch("/{ci_id}", response_model=CIOut)
@@ -187,7 +257,8 @@ async def update_ci(
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require(Role.EDITOR))],
 ):
-    patch = data.model_dump(exclude_unset=True)
+    """NFR-9: сохраняет CI только при совпадении timestamp с актуальной записью."""
+    patch = data.model_dump(exclude_unset=True, exclude={"updated_at"})
     if "attributes" in patch:
         # Порядок блокировок совпадает с созданием ИС: сначала тип, затем CI.
         ci_type = await session.scalar(
@@ -200,11 +271,35 @@ async def update_ci(
                 .with_for_update(read=ci_type.code != "information_system")
             )
             await session.refresh(ci_type)
-    ci = await _get_alive(session, ci_id, lock=True)
+    # Проверка timestamp и последующий UPDATE идут под блокировкой одной строки.
+    ci = await session.scalar(
+        select(CI)
+        .where(CI.id == ci_id)
+        .with_for_update(of=CI)
+        .execution_options(populate_existing=True)
+    )
+    if ci is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    if ci.deleted_at is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, {"code": "ci_deleted", "message": "CI удалён"}
+        )
     await require_ci_editor(session, user, ci)
+    if ci.updated_at != data.updated_at:
+        current = await _ci_output(session, ci)
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {
+                "code": "ci_conflict",
+                "message": "Запись изменена другим пользователем",
+                "current": current.model_dump(mode="json"),
+            },
+        )
     for field in ("name", "status", "tags", "attributes"):
         if field in patch and patch[field] is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    if ci.type.code == "vm" and "name" in patch:
+        patch["name"] = await _vm_name(session, ci.type_id, patch["name"], ci.id)
     if "attributes" in patch:
         _validate(ci.type, patch["attributes"])
         if ci.type.code == "information_system":
@@ -212,9 +307,12 @@ async def update_ci(
     changes = audit.diff({k: getattr(ci, k) for k in patch}, patch)
     # FR-16: не изменяем автора, время или версию при сохранении без правок.
     if not changes:
-        return ci
-    for k, v in patch.items():
-        setattr(ci, k, v)
+        return await _ci_output(session, ci)
+    for field in changes:
+        setattr(ci, field, patch[field])
+        if field == "attributes":
+            # JSONB различает true и 1, хотя словари Python считают их равными.
+            flag_modified(ci, field)
     ci.updated_by = user.username
     audit.record(
         session,
@@ -225,12 +323,14 @@ async def update_ci(
         changes=changes,
     )
     try:
+        await session.flush()
+        await session.refresh(ci)
+        result = await _ci_output(session, ci)
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "CI already exists") from exc
-    await session.refresh(ci)
-    return ci
+        raise _ci_integrity_error(exc) from exc
+    return result
 
 
 @router.delete("/{ci_id}", status_code=status.HTTP_204_NO_CONTENT)

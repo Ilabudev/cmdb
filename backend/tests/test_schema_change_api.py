@@ -116,9 +116,14 @@ async def test_ci_preview_recheck_and_confirmed_removal(api_client, api_user, in
     assert response.status_code == 409, response.text
     # Значение изменилось: подтверждение устарело даже при прежнем числе записей.
     response = await api_client.patch(
-        f"/api/v1/cis/{ci_id}", json={"attributes": {"version": "v1", "legacy.field": "changed"}}
+        f"/api/v1/cis/{ci_id}",
+        json={
+            "attributes": {"version": "v1", "legacy.field": "changed"},
+            "updated_at": old["updated_at"],
+        },
     )
     assert response.status_code == 200, response.text
+    before_removal_timestamp = response.json()["updated_at"]
     response = await api_client.patch(url, json=proposed, params=confirmation(preview))
     assert response.status_code == 409, response.text
     fresh = response.json()["detail"]
@@ -131,6 +136,15 @@ async def test_ci_preview_recheck_and_confirmed_removal(api_client, api_user, in
     result = (await api_client.get(f"/api/v1/cis/{ci_id}")).json()
     assert result["attributes"] == {"version": "v1"}
     assert result["updated_by"] == "schema-admin"
+    assert result["updated_at"] != before_removal_timestamp
+    stale = await api_client.patch(
+        f"/api/v1/cis/{ci_id}",
+        json={
+            "description": "late edit",
+            "updated_at": before_removal_timestamp,
+        },
+    )
+    assert stale.status_code == 409 and stale.json()["detail"]["current"] == result
     assert (await api_client.get(f"/api/v1/cis/{other_id}")).json() == other
     events = await updates(db, "ci", ci_id)
     assert len(events) == 2

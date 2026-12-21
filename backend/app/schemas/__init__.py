@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.models.ci import CIStatus
 
@@ -80,6 +80,7 @@ class CIIn(BaseModel):
     is_id: uuid.UUID | None = None
     name: str = Field(min_length=1, max_length=255)
     status: CIStatus = CIStatus.ACTIVE
+    itsm_key: str | None = Field(default=None, min_length=1, max_length=255)
     owner: str | None = None
     description: str | None = None
     tags: list[str] = []
@@ -89,8 +90,10 @@ class CIIn(BaseModel):
 class CIUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    updated_at: AwareDatetime = Field(description="Timestamp CI из ранее полученной записи")
     name: str | None = Field(default=None, min_length=1, max_length=255)
     status: CIStatus | None = None
+    itsm_key: str | None = Field(default=None, min_length=1, max_length=255)
     owner: str | None = None
     description: str | None = None
     tags: list[str] | None = None
@@ -100,8 +103,10 @@ class CIUpdate(BaseModel):
 class CIOut(ORM):
     id: uuid.UUID
     type_id: int
+    is_id: uuid.UUID | None = None
     name: str
     status: CIStatus
+    itsm_key: str | None
     owner: str | None
     description: str | None
     tags: list[str]

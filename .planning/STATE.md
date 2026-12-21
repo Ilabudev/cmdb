@@ -4,11 +4,11 @@ milestone: v0.2
 current_phase: 2
 current_phase_name: E2; E0 — предварительная основа
 status: executing
-stopped_at: "Phase 2: CMDB-20, реализованы E2.1–E2.7; следующий E2.8"
-last_updated: "2026-12-20T21:41:49.286Z"
-last_activity: 2026-12-20
-last_activity_desc: CMDB-20 In Progress; E2.5: предпросмотр и атомарное применение изменений схем и ключей реализованы
-state_head: b443f3aabe7b525c3aea30b7b9fc6d8b0844f2de
+stopped_at: "Phase 2: CMDB-20, реализованы E2.1–E2.8; следующий E2.9"
+last_updated: "2026-12-21T04:25:57.315Z"
+last_activity: 2026-12-21
+last_activity_desc: CMDB-20 In Progress; E2.8: CRUD CI, ITSM и атомарная проверка updated_at реализованы
+state_head: 7251e7bce72a5e5c29f10fc054c8c4df5450d822
 progress:
   total_phases: 9
   completed_phases: 2
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-20)
 Phase: 2 of 9 (E2; E0 — предварительная основа)
 Plan: существующий docs/plan.md, задачи E2.1–E2.11; GSD XML PLAN.md пока не импортированы.
 Status: In Progress — CMDB-20, ветка CMDB-20-e2-core.
-Last activity: 2026-12-20 — E2.1–E2.7 реализованы. E2.5: неблокирующий предпросмотр, отчёт по несовместимости, подтверждение удаления значений и аудит. 46 тестов на PostgreSQL прошли; Ruff backend зелёный.
+Last activity: 2026-12-21 — E2.1–E2.8 реализованы. E2.8: ключ ITSM, принадлежность CI к ИС в ответе, DNS-имена ВМ, атомарная проверка updated_at и конфликт с актуальной записью. 55 тестов на PostgreSQL прошли; Ruff и Alembic check зелёные.
 
 D0: документы подготовлены. E0: Complete. E1.1–E1.7: CMDB-5 Done по Jira.
 E2: начата реализация; этап не принят. E3–E9: выполнение не подтверждено; E8.12 не завершена.
@@ -45,7 +45,7 @@ FR/NFR и критерии С1–С12 остаются в docs. Четыре с�
 
 ### Pending Todos
 
-- Продолжить E2.8: optimistic locking updated_at, ITSM и полный CRUD CI; E2.9–E2.11 по зависимостям docs/plan.md. Все E2.1–E2.11 закреплены за CMDB-20.
+- Продолжить E2.9: восстановление CI и связей; E2.10–E2.11 по зависимостям docs/plan.md. Все E2.1–E2.11 закреплены за CMDB-20.
 - При необходимости execute-phase адаптировать существующие строки в его формат, без изменения объёма и повторного проектирования.
 
 ### Blockers/Concerns
@@ -57,8 +57,8 @@ FR/NFR и критерии С1–С12 остаются в docs. Четыре с�
 
 ## Session Continuity
 
-Last session: 2026-12-20T21:41:49.286Z
-Stopped at: Phase 2: CMDB-20, реализованы E2.1–E2.7; следующий E2.8
+Last session: 2026-12-21T04:25:57.315Z
+Stopped at: Phase 2: CMDB-20, реализованы E2.1–E2.8; следующий E2.9
 Resume file: .planning/phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md
 
 Source branch: CMDB-20-e2-core

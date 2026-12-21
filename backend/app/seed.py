@@ -8,7 +8,7 @@ from app.core.db import SessionLocal
 from app.models import CI, CIType, RelationType
 from app.models.relation import MEMBER_OF_ID
 from app.services import audit
-from app.services.attributes import FLOW_SCHEMA, object_schema
+from app.services.attributes import FLOW_SCHEMA, IS_CORE_SCHEMA, VM_CORE_SCHEMA, object_schema
 
 _STR = {"type": "string"}
 _INT = {"type": "integer", "minimum": 0}
@@ -21,12 +21,8 @@ CI_TYPES = [
         "Информационная система",
         "system",
         object_schema(
-            ["code", "kind", "criticality"],
-            code={"type": "string", "minLength": 1},
-            kind={"enum": ["business", "infrastructure"]},
-            criticality={
-                "enum": ["mission_critical", "business_critical", "business_operational", "office"]
-            },
+            IS_CORE_SCHEMA["required"],
+            **IS_CORE_SCHEMA["properties"],
             business_owner=_STR,
             support_group=_STR,
             sla=_STR,
@@ -54,13 +50,13 @@ CI_TYPES = [
         "Виртуальная машина",
         "vm",
         object_schema(
-            ["ip"],
+            VM_CORE_SCHEMA["required"],
+            **VM_CORE_SCHEMA["properties"],
             cpu=_INT,
             ram_gb=_INT,
             disk_gb=_INT,
             os=_STR,
             environment={"enum": ["prod", "test", "dev"]},
-            ip={"type": "string", "anyOf": [{"format": "ipv4"}, {"format": "ipv6"}]},
         ),
     ),
     (

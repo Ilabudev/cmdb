@@ -10,6 +10,20 @@ def object_schema(required: list[str] | None = None, **props: dict) -> dict:
     return {"type": "object", "properties": props, "required": required or []}
 
 
+IS_CORE_SCHEMA = object_schema(
+    ["code", "kind", "criticality"],
+    code={"type": "string", "minLength": 1},
+    kind={"enum": ["business", "infrastructure"]},
+    criticality={
+        "enum": ["mission_critical", "business_critical", "business_operational", "office"]
+    },
+)
+VM_CORE_SCHEMA = object_schema(
+    ["ip"], ip={"type": "string", "anyOf": [{"format": "ipv4"}, {"format": "ipv6"}]}
+)
+_CI_CORE_SCHEMAS = {"information_system": IS_CORE_SCHEMA, "vm": VM_CORE_SCHEMA}
+
+
 FLOW_RULE = object_schema(
     ["protocol", "description", "source"],
     protocol={"enum": ["tcp", "udp", "icmp", "any"]},
@@ -61,6 +75,13 @@ def validate_attributes(schema: dict, attributes: dict) -> None:
             errors.setdefault(".".join(path) or "$", error.message)
     if errors:
         raise AttributeValidationError(errors)
+
+
+def validate_ci_attributes(code: str, schema: dict, attributes: dict) -> None:
+    validate_attributes(schema, attributes)
+    # FR-20 и временное решение FR-12: обязательные реквизиты ИС и IP ВМ сохраняются.
+    if code in _CI_CORE_SCHEMAS:
+        validate_attributes(_CI_CORE_SCHEMAS[code], attributes)
 
 
 def _prune_removed(

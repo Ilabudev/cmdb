@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.db import get_session
 from app.core.security import Role, User, require
@@ -126,8 +127,10 @@ async def update_type(
         if not confirmed(report, confirmation_token, confirm_removed_count):
             raise HTTPException(status.HTTP_409_CONFLICT, report.model_dump())
         plan.apply_removals(session, user.username)
-    for k, v in patch.items():
-        setattr(obj, k, v)
+    for field in changes:
+        setattr(obj, field, patch[field])
+        if field == "attribute_schema":
+            flag_modified(obj, field)
     obj.updated_by = user.username
     audit.record(
         session,

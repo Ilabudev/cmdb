@@ -1,7 +1,8 @@
 import uuid
+from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, Enum, ForeignKey, Index, String, Text, text
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -60,6 +61,14 @@ class CI(Base, Timestamped, SoftDeleted):
         index=True,
     )
     itsm_key: Mapped[str | None] = mapped_column(String(255))
+    # NFR-9: даже несколько изменений в одной транзакции получают разные timestamp.
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.greatest(
+            func.clock_timestamp(), text("updated_at + interval '1 microsecond'")
+        ),
+    )
     version: Mapped[int] = mapped_column(server_default=text("1"))
     __mapper_args__ = {"version_id_col": version}
 
