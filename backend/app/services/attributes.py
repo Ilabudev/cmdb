@@ -63,33 +63,46 @@ def validate_attributes(schema: dict, attributes: dict) -> None:
         raise AttributeValidationError(errors)
 
 
-def removed_attribute_paths(
-    old_schema: dict, new_schema: dict, value: object, path: str = ""
-) -> list[str]:
-    """FR-6: находит заполненные свойства, исключённые из новой схемы."""
+def _prune_removed(
+    old_schema: object, new_schema: object, value: object, path: str = ""
+) -> tuple[object, list[str]]:
     old_schema = old_schema if isinstance(old_schema, dict) else {}
     new_schema = new_schema if isinstance(new_schema, dict) else {}
     removed = []
     if isinstance(value, dict):
         old = old_schema.get("properties", {})
         new = new_schema.get("properties", {})
+        result = value.copy()
         for field in old.keys() & value.keys():
             field_path = f"{path}.{field}" if path else field
             if field not in new:
                 removed.append(field_path)
+                del result[field]
             else:
-                removed.extend(
-                    removed_attribute_paths(old[field], new[field], value[field], field_path)
+                result[field], paths = _prune_removed(
+                    old[field], new[field], value[field], field_path
                 )
-    elif isinstance(value, list):
+                removed.extend(paths)
+        return result, removed
+    if isinstance(value, list):
+        result = []
         for index, item in enumerate(value):
             item_path = f"{path}.{index}" if path else str(index)
-            removed.extend(
-                removed_attribute_paths(
-                    old_schema.get("items", {}), new_schema.get("items", {}), item, item_path
-                )
+            new_item, paths = _prune_removed(
+                old_schema.get("items", {}), new_schema.get("items", {}), item, item_path
             )
-    return sorted(removed)
+            result.append(new_item)
+            removed.extend(paths)
+        return result, removed
+    return value, removed
+
+
+def prune_removed_attributes(
+    old_schema: dict, new_schema: dict, attributes: dict
+) -> tuple[dict, list[str]]:
+    """FR-6: создаёт копию атрибутов без удалённых из схемы свойств и список путей."""
+    result, removed = _prune_removed(old_schema, new_schema, attributes)
+    return result, sorted(removed)
 
 
 def _json_key(value: object) -> tuple:
@@ -103,6 +116,10 @@ def _json_key(value: object) -> tuple:
     if isinstance(value, list):
         return ("array", tuple(_json_key(item) for item in value))
     return ("string", value) if value is not None else ("null",)
+
+
+def json_values_equal(left: object, right: object) -> bool:
+    return _json_key(left) == _json_key(right)
 
 
 def attribute_key(attributes: dict, fields: list[str], *, network_rule: bool = False) -> tuple:

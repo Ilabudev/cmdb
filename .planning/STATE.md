@@ -4,11 +4,11 @@ milestone: v0.2
 current_phase: 2
 current_phase_name: E2; E0 — предварительная основа
 status: executing
-stopped_at: "Phase 2: CMDB-20, реализованы E2.1–E2.4, E2.6–E2.7; начат E2.5"
-last_updated: "2026-12-20T12:22:02.484Z"
+stopped_at: "Phase 2: CMDB-20, реализованы E2.1–E2.7; следующий E2.8"
+last_updated: "2026-12-20T21:41:49.286Z"
 last_activity: 2026-12-20
-last_activity_desc: CMDB-20 In Progress; CRUD типов, ключевые атрибуты FR-32 и предварительная защита от несовместимости реализованы
-state_head: c64b1462f7bb104adea3a62a307253a0898329e0
+last_activity_desc: CMDB-20 In Progress; E2.5: предпросмотр и атомарное применение изменений схем и ключей реализованы
+state_head: b443f3aabe7b525c3aea30b7b9fc6d8b0844f2de
 progress:
   total_phases: 9
   completed_phases: 2
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-20)
 Phase: 2 of 9 (E2; E0 — предварительная основа)
 Plan: существующий docs/plan.md, задачи E2.1–E2.11; GSD XML PLAN.md пока не импортированы.
 Status: In Progress — CMDB-20, ветка CMDB-20-e2-core.
-Last activity: 2026-12-20 — подключены права к API, создание CI внутри ИС, аудит без правок, API ИС и перечней УЗ. реализован CRUD типов CI и связей, миграция ключевых атрибутов, блокировка несовместимых изменений. 41 тест на PostgreSQL прошёл; Ruff backend зелёный.
+Last activity: 2026-12-20 — E2.1–E2.7 реализованы. E2.5: неблокирующий предпросмотр, отчёт по несовместимости, подтверждение удаления значений и аудит. 46 тестов на PostgreSQL прошли; Ruff backend зелёный.
 
 D0: документы подготовлены. E0: Complete. E1.1–E1.7: CMDB-5 Done по Jira.
 E2: начата реализация; этап не принят. E3–E9: выполнение не подтверждено; E8.12 не завершена.
@@ -45,7 +45,7 @@ FR/NFR и критерии С1–С12 остаются в docs. Четыре с�
 
 ### Pending Todos
 
-- Продолжить E2.5: предпросмотр и подтверждённое удаление заполненных полей; E2.8: optimistic locking updated_at, ITSM и полный CRUD CI; E2.9–E2.11 по зависимостям docs/plan.md. Все E2.1–E2.11 закреплены за CMDB-20.
+- Продолжить E2.8: optimistic locking updated_at, ITSM и полный CRUD CI; E2.9–E2.11 по зависимостям docs/plan.md. Все E2.1–E2.11 закреплены за CMDB-20.
 - При необходимости execute-phase адаптировать существующие строки в его формат, без изменения объёма и повторного проектирования.
 
 ### Blockers/Concerns
@@ -57,8 +57,8 @@ FR/NFR и критерии С1–С12 остаются в docs. Четыре с�
 
 ## Session Continuity
 
-Last session: 2026-12-20T12:22:02.267Z
-Stopped at: Phase 2: CMDB-20, реализованы E2.1–E2.4, E2.6–E2.7; начат E2.5
+Last session: 2026-12-20T21:41:49.286Z
+Stopped at: Phase 2: CMDB-20, реализованы E2.1–E2.7; следующий E2.8
 Resume file: .planning/phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md
 
 Source branch: CMDB-20-e2-core

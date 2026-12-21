@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,14 +11,22 @@ from app.core.db import get_session
 from app.core.security import Role, User, require
 from app.models import CI, Relation, RelationTemplate, RelationType
 from app.models.relation import MEMBER_OF_ID
-from app.schemas import RelationIn, RelationOut, RelationTypeIn, RelationTypeOut, RelationTypeUpdate
+from app.schemas import (
+    RelationIn,
+    RelationOut,
+    RelationTypeIn,
+    RelationTypeOut,
+    RelationTypeUpdate,
+    TypeChangeReport,
+)
 from app.services import audit
 from app.services.attributes import (
     AttributeValidationError,
     validate_relation_attributes,
 )
 from app.services.permissions import require_ci_editor
-from app.services.relation_types import relation_type_conflicts, validate_relation_type
+from app.services.relation_types import plan_relation_type_change, validate_relation_type
+from app.services.schema_changes import confirmed
 
 router = APIRouter(tags=["relations"])
 
@@ -76,22 +84,60 @@ async def create_relation_type(
     return obj
 
 
+def _relation_patch(data: RelationTypeUpdate) -> dict:
+    patch = data.model_dump(exclude_unset=True)
+    for field, value in patch.items():
+        if value is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    return patch
+
+
+@router.post("/relation-types/{type_id}/preview", response_model=TypeChangeReport)
+async def preview_relation_type(
+    type_id: int,
+    data: RelationTypeUpdate,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.ADMIN))],
+):
+    """Проверяет схему, допустимые пары и ключи на живых связях без записи."""
+    obj = await session.get(RelationType, type_id)
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    patch = _relation_patch(data)
+    schema = patch.get("attribute_schema", obj.attribute_schema)
+    pairs = patch.get("allowed_pairs", obj.allowed_pairs)
+    keys = patch.get("key_attributes", obj.key_attributes)
+    try:
+        await validate_relation_type(session, obj.code, schema, pairs, keys, lock_pairs=False)
+    except AttributeValidationError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
+    changes = audit.diff({key: getattr(obj, key) for key in patch}, patch)
+    if not changes.keys() & {"attribute_schema", "allowed_pairs", "key_attributes"}:
+        return TypeChangeReport(compatible=True)
+    return (await plan_relation_type_change(session, obj, schema, pairs, keys)).report()
+
+
 @router.patch("/relation-types/{type_id}", response_model=RelationTypeOut)
 async def update_relation_type(
     type_id: int,
     data: RelationTypeUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require(Role.ADMIN))],
+    confirmation_token: Annotated[
+        str | None, Query(description="Токен из отчёта предпросмотра")
+    ] = None,
+    confirm_removed_count: Annotated[
+        int | None,
+        Query(ge=0, description="Число связей, в которых подтверждено удаление значений"),
+    ] = None,
 ):
+    """Повторно проверяет конфигурацию и применяет подтверждённые удаления атомарно."""
     obj = await session.scalar(
         select(RelationType).where(RelationType.id == type_id).with_for_update()
     )
     if obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
-    patch = data.model_dump(exclude_unset=True)
-    for field, value in patch.items():
-        if value is None:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    patch = _relation_patch(data)
     changes = audit.diff({k: getattr(obj, k) for k in patch}, patch)
     if not changes:
         return obj
@@ -103,9 +149,11 @@ async def update_relation_type(
     except AttributeValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
     if changes.keys() & {"attribute_schema", "allowed_pairs", "key_attributes"}:
-        conflicts = await relation_type_conflicts(session, obj, schema, pairs, keys)
-        if conflicts:
-            raise HTTPException(status.HTTP_409_CONFLICT, {"conflicts": conflicts})
+        plan = await plan_relation_type_change(session, obj, schema, pairs, keys, lock=True)
+        report = plan.report()
+        if not confirmed(report, confirmation_token, confirm_removed_count):
+            raise HTTPException(status.HTTP_409_CONFLICT, report.model_dump())
+        plan.apply_removals(session, user.username)
     for key, value in patch.items():
         setattr(obj, key, value)
     obj.updated_by = user.username

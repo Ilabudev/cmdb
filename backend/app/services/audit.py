@@ -4,6 +4,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AuditEvent
+from app.services.attributes import json_values_equal
 
 
 def diff(old: dict[str, Any], new: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -12,7 +13,7 @@ def diff(old: dict[str, Any], new: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {
         k: {"old": old.get(k), "new": new.get(k)}
         for k in sorted(keys)
-        if k not in old or k not in new or old[k] != new[k]
+        if k not in old or k not in new or not json_values_equal(old[k], new[k])
     }
 
 

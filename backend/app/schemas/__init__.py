@@ -50,6 +50,28 @@ class CITypeOut(ORM):
     is_system: bool
 
 
+class TypeChangeConflict(BaseModel):
+    id: str
+    name: str | None = None
+    fields: dict[str, str]
+
+
+class TypeChangeRemoval(BaseModel):
+    id: str
+    name: str | None = None
+    fields: list[str]
+
+
+class TypeChangeReport(BaseModel):
+    compatible: bool = Field(description="Данные совместимы после предложенного удаления значений")
+    conflicts: list[TypeChangeConflict] = Field(default_factory=list)
+    removals: list[TypeChangeRemoval] = Field(default_factory=list)
+    affected_count: int = Field(default=0, description="Количество записей с удаляемыми значениями")
+    confirmation_token: str | None = Field(
+        default=None, description="Подтверждает актуальный состав удаляемых значений"
+    )
+
+
 # --- CI ---
 
 

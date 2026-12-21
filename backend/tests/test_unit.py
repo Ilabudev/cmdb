@@ -8,7 +8,7 @@ from app.services.attributes import (
     AttributeValidationError,
     attribute_key,
     check_schema,
-    removed_attribute_paths,
+    prune_removed_attributes,
     validate_attributes,
 )
 from app.services.audit import diff
@@ -69,7 +69,10 @@ def test_removed_nested_attributes_reported():
     old = {"properties": {"rules": {"items": {"properties": {"port": {}, "comment": {}}}}}}
     new = {"properties": {"rules": {"items": {"properties": {"port": {}}}}}}
     value = {"rules": [{"port": "80", "comment": "first"}, {"port": "443"}]}
-    assert removed_attribute_paths(old, new, value) == ["rules.0.comment"]
+    result, paths = prune_removed_attributes(old, new, value)
+    assert paths == ["rules.0.comment"]
+    assert result == {"rules": [{"port": "80"}, {"port": "443"}]}
+    assert value["rules"][0]["comment"] == "first"
 
 
 def test_key_values_use_json_equality():

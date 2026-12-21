@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,14 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_session
 from app.core.security import Role, User, require
 from app.models import CI, CIType, RelationType
-from app.schemas import CITypeIn, CITypeOut, CITypeUpdate
+from app.schemas import CITypeIn, CITypeOut, CITypeUpdate, TypeChangeReport
 from app.services import audit
 from app.services.attributes import (
     AttributeValidationError,
     check_schema,
-    removed_attribute_paths,
-    validate_attributes,
+    json_values_equal,
 )
+from app.services.schema_changes import confirmed, plan_ci_schema_change
 
 router = APIRouter(prefix="/ci-types", tags=["ci-types"])
 
@@ -68,46 +68,64 @@ async def create_type(
     return obj
 
 
+def _type_patch(data: CITypeUpdate) -> dict:
+    patch = data.model_dump(exclude_unset=True)
+    for field in ("name", "attribute_schema"):
+        if field in patch and patch[field] is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    if "attribute_schema" in patch:
+        try:
+            check_schema(patch["attribute_schema"])
+        except AttributeValidationError as exc:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
+    return patch
+
+
+@router.post("/{type_id}/preview", response_model=TypeChangeReport)
+async def preview_type(
+    type_id: int,
+    data: CITypeUpdate,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.ADMIN))],
+):
+    """Проверяет предложенную схему на живых CI без записи и блокировки строк."""
+    obj = await session.get(CIType, type_id)
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    patch = _type_patch(data)
+    schema = patch.get("attribute_schema", obj.attribute_schema)
+    if json_values_equal(schema, obj.attribute_schema):
+        return TypeChangeReport(compatible=True)
+    return (await plan_ci_schema_change(session, obj, schema)).report()
+
+
 @router.patch("/{type_id}", response_model=CITypeOut)
 async def update_type(
     type_id: int,
     data: CITypeUpdate,
     session: Annotated[AsyncSession, Depends(get_session)],
     user: Annotated[User, Depends(require(Role.ADMIN))],
+    confirmation_token: Annotated[
+        str | None, Query(description="Токен из отчёта предпросмотра")
+    ] = None,
+    confirm_removed_count: Annotated[
+        int | None, Query(ge=0, description="Число CI, в которых подтверждено удаление значений")
+    ] = None,
 ):
+    """Повторно проверяет схему и применяет подтверждённые удаления атомарно."""
     obj = await session.scalar(select(CIType).where(CIType.id == type_id).with_for_update())
     if obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
-    patch = data.model_dump(exclude_unset=True)
-    for field in ("name", "attribute_schema"):
-        if field in patch and patch[field] is None:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    patch = _type_patch(data)
     changes = audit.diff({k: getattr(obj, k) for k in patch}, patch)
     if not changes:
         return obj
-    if "attribute_schema" in patch:
-        try:
-            check_schema(patch["attribute_schema"])
-        except AttributeValidationError as exc:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
-        # FR-6: не допускаем несовместимую схему. Предпросмотр и подтверждение удаления — E2.5.
-        schema = patch["attribute_schema"]
-        conflicts = []
-        for ci in await session.scalars(
-            select(CI).where(CI.type_id == type_id, CI.deleted_at.is_(None))
-        ):
-            errors = {
-                field: "Удаление заполненного поля требует подтверждения"
-                for field in removed_attribute_paths(obj.attribute_schema, schema, ci.attributes)
-            }
-            try:
-                validate_attributes(schema, ci.attributes)
-            except AttributeValidationError as exc:
-                errors.update(exc.errors)
-            if errors:
-                conflicts.append({"id": str(ci.id), "name": ci.name, "fields": errors})
-        if conflicts:
-            raise HTTPException(status.HTTP_409_CONFLICT, {"conflicts": conflicts})
+    if "attribute_schema" in changes:
+        plan = await plan_ci_schema_change(session, obj, patch["attribute_schema"], lock=True)
+        report = plan.report()
+        if not confirmed(report, confirmation_token, confirm_removed_count):
+            raise HTTPException(status.HTTP_409_CONFLICT, report.model_dump())
+        plan.apply_removals(session, user.username)
     for k, v in patch.items():
         setattr(obj, k, v)
     obj.updated_by = user.username
