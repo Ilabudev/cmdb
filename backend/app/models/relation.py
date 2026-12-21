@@ -1,7 +1,7 @@
 import uuid
 
 from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, String, Text, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID, ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, SoftDeleted, Timestamped
@@ -41,12 +41,18 @@ class Relation(Base, Timestamped, SoftDeleted):
             postgresql_where=text(f"type_id = {MEMBER_OF_ID} AND deleted_at IS NULL"),
         ),
         CheckConstraint("source_id <> target_id", name="no_self_link"),
+        # FR-32: hash-индекс ограничения сравнивает полное JSONB-значение ключа.
+        ExcludeConstraint(
+            ("identity_key", "="),
+            name="uq_relations_alive",
+            using="hash",
+            where=text("deleted_at IS NULL"),
+        ),
         Index(
-            "uq_relations_alive",
+            "ix_relations_pair_alive",
             "type_id",
             "source_id",
             "target_id",
-            unique=True,
             postgresql_where=text("deleted_at IS NULL"),
         ),
     )
@@ -59,4 +65,6 @@ class Relation(Base, Timestamped, SoftDeleted):
     source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cis.id"), index=True)
     target_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cis.id"), index=True)
     attributes: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    # Производный ключ вычисляет триггер БД при вставке, изменении и восстановлении.
+    identity_key: Mapped[list] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     description: Mapped[str | None] = mapped_column(Text)

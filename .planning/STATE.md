@@ -4,14 +4,14 @@ milestone: v0.2
 current_phase: 2
 current_phase_name: E2; E0 — предварительная основа
 status: executing
-stopped_at: "Phase 2: CMDB-20, реализованы E2.1–E2.8; следующий E2.9"
-last_updated: "2026-12-21T04:25:57.315Z"
+stopped_at: "Phase 2: CMDB-20, E2.1–E2.11 реализованы и проверены; следующий E3"
+last_updated: "2026-12-21T05:09:54.956Z"
 last_activity: 2026-12-21
-last_activity_desc: CMDB-20 In Progress; E2.8: CRUD CI, ITSM и атомарная проверка updated_at реализованы
-state_head: 7251e7bce72a5e5c29f10fc054c8c4df5450d822
+last_activity_desc: CMDB-20 In Progress; E2.1–E2.11 реализованы, С7/С8/С12 проходят через API
+state_head: 7cffb79eece762b5357e72cd400dfc8a6dde721b
 progress:
   total_phases: 9
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 0
   completed_plans: 0
 ---
@@ -29,11 +29,11 @@ See: .planning/PROJECT.md (updated 2026-12-20)
 
 Phase: 2 of 9 (E2; E0 — предварительная основа)
 Plan: существующий docs/plan.md, задачи E2.1–E2.11; GSD XML PLAN.md пока не импортированы.
-Status: In Progress — CMDB-20, ветка CMDB-20-e2-core.
-Last activity: 2026-12-21 — E2.1–E2.8 реализованы. E2.8: ключ ITSM, принадлежность CI к ИС в ответе, DNS-имена ВМ, атомарная проверка updated_at и конфликт с актуальной записью. 55 тестов на PostgreSQL прошли; Ruff и Alembic check зелёные.
+Status: реализация E2 завершена и проверена; CMDB-20 In Progress, ветка CMDB-20-e2-core.
+Last activity: 2026-12-21 — E2.1–E2.11 реализованы. С7, С8 и С12 проверены через API. 77 тестов PostgreSQL прошли; Ruff, сборка frontend и Alembic check зелёные. На временной БД с 20 001 CI и 100 000 связей максимальный p95 семи вариантов GET /cis составил 202,1 мс (20 последовательных запросов на вариант).
 
 D0: документы подготовлены. E0: Complete. E1.1–E1.7: CMDB-5 Done по Jira.
-E2: начата реализация; этап не принят. E3–E9: выполнение не подтверждено; E8.12 не завершена.
+E2: реализация и техническая приёмка через API завершены; CMDB-20 остаётся In Progress до явного закрытия. E3–E9: выполнение этапов не подтверждено; E8.12 не завершена.
 GSD total_plans=0 означает отсутствие XML PLAN.md, а не отсутствие исходного плана.
 
 ## Accumulated Context
@@ -45,7 +45,7 @@ FR/NFR и критерии С1–С12 остаются в docs. Четыре с�
 
 ### Pending Todos
 
-- Продолжить E2.9: восстановление CI и связей; E2.10–E2.11 по зависимостям docs/plan.md. Все E2.1–E2.11 закреплены за CMDB-20.
+- Следующий этап E3 по docs/plan.md. E2.1–E2.11 закреплены за CMDB-20; технические критерии выполнены. Публикация ветки и закрытие Jira требуют отдельного действия по правилам AGENTS.md.
 - При необходимости execute-phase адаптировать существующие строки в его формат, без изменения объёма и повторного проектирования.
 
 ### Blockers/Concerns
@@ -57,8 +57,8 @@ FR/NFR и критерии С1–С12 остаются в docs. Четыре с�
 
 ## Session Continuity
 
-Last session: 2026-12-21T04:25:57.315Z
-Stopped at: Phase 2: CMDB-20, реализованы E2.1–E2.8; следующий E2.9
+Last session: 2026-12-21T05:09:54.956Z
+Stopped at: Phase 2: CMDB-20, E2.1–E2.11 реализованы и проверены; следующий E3
 Resume file: .planning/phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md
 
 Source branch: CMDB-20-e2-core

@@ -5,9 +5,10 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import CI, Relation, RelationTemplate, RelationType, TemplateVersion
+from app.models import Relation, RelationTemplate, RelationType, TemplateVersion
 from app.services import audit
 from app.services.attributes import attribute_key, validate_relation_attributes
+from app.services.relations import lock_endpoints
 
 
 async def apply_to_source(
@@ -31,14 +32,13 @@ async def apply_to_source(
     rtype = await session.scalar(
         select(RelationType).where(RelationType.id == template.type_id).with_for_update(read=True)
     )
-    # Блокировка источника сериализует создание связи разными шаблонами для одной ВМ.
-    source = await session.scalar(
-        select(CI).where(CI.id == source_id, CI.deleted_at.is_(None)).with_for_update(of=CI)
-    )
-    target = await session.get(CI, template.target_id)
+    endpoints = await lock_endpoints(session, [source_id, template.target_id])
+    source = endpoints.get(source_id)
+    target = endpoints.get(template.target_id)
     if (
         rtype is None
         or source is None
+        or source.deleted_at
         or target is None
         or target.deleted_at
         or source.id == target.id

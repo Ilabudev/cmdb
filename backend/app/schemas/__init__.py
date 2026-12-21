@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
@@ -117,6 +117,68 @@ class CIOut(ORM):
     updated_by: str
 
 
+CISearchMode = Literal["name_description", "dns_name", "ip", "itsm_key"]
+CISortField = Literal["name", "type", "status", "updated_at"]
+SortDirection = Literal["asc", "desc"]
+AttributeValue = str | int | float | bool
+
+
+class AttributeFilterBase(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+    field: str = Field(min_length=1)
+
+
+class AttributeEquals(AttributeFilterBase):
+    op: Literal["eq"]
+    value: AttributeValue
+
+
+class AttributeContains(AttributeFilterBase):
+    op: Literal["contains"]
+    value: str = Field(min_length=1)
+
+
+class AttributeIn(AttributeFilterBase):
+    op: Literal["in"]
+    values: list[AttributeValue] = Field(min_length=1)
+
+
+class AttributeRange(AttributeFilterBase):
+    op: Literal["range"]
+    minimum: int | float | str | None = None
+    maximum: int | float | str | None = None
+
+
+class AttributePresence(AttributeFilterBase):
+    op: Literal["is_set", "is_not_set"]
+
+
+CIAttributeFilter = Annotated[
+    AttributeEquals | AttributeContains | AttributeIn | AttributeRange | AttributePresence,
+    Field(discriminator="op"),
+]
+
+
+class DeletedCIOut(CIOut):
+    deleted_at: datetime
+
+
+class RestoreRelationSkip(BaseModel):
+    relation_id: uuid.UUID
+    reason: Literal["endpoint_deleted", "invalid_relation", "duplicate", "membership_conflict"]
+    message: str
+    duplicate_relation_id: uuid.UUID | None = None
+    related_ci_id: uuid.UUID | None = None
+    fields: dict[str, str] = Field(default_factory=dict)
+
+
+class CIRestoreOut(BaseModel):
+    ci: CIOut
+    restored_relation_ids: list[uuid.UUID]
+    skipped_relations: list[RestoreRelationSkip]
+
+
 class ISEditorIn(BaseModel):
     username: str = Field(min_length=1, max_length=255)
 
@@ -219,4 +281,5 @@ class AuditEventOut(ORM):
     changes: dict
     actor: str
     source: str
+    import_id: uuid.UUID | None
     at: datetime

@@ -27,6 +27,7 @@ from app.services.attributes import (
 )
 from app.services.permissions import require_ci_editor
 from app.services.relation_types import plan_relation_type_change, validate_relation_type
+from app.services.relations import lock_endpoints, relation_pair_allowed
 from app.services.schema_changes import confirmed
 
 router = APIRouter(tags=["relations"])
@@ -149,26 +150,36 @@ async def update_relation_type(
         await validate_relation_type(session, obj.code, schema, pairs, keys)
     except AttributeValidationError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors) from exc
+    plan = None
     if changes.keys() & {"attribute_schema", "allowed_pairs", "key_attributes"}:
         plan = await plan_relation_type_change(session, obj, schema, pairs, keys, lock=True)
         report = plan.report()
         if not confirmed(report, confirmation_token, confirm_removed_count):
             raise HTTPException(status.HTTP_409_CONFLICT, report.model_dump())
-        plan.apply_removals(session, user.username)
     for field in changes:
         setattr(obj, field, patch[field])
         if field == "attribute_schema":
             flag_modified(obj, field)
     obj.updated_by = user.username
-    audit.record(
-        session,
-        entity="relation_type",
-        entity_id=type_id,
-        action="update",
-        actor=user.username,
-        changes=changes,
-    )
-    await session.commit()
+    try:
+        if plan is not None:
+            # Сначала БД пересчитывает ключи по новой конфигурации, затем удаляем старые поля.
+            await session.flush()
+            plan.apply_removals(session, user.username)
+        audit.record(
+            session,
+            entity="relation_type",
+            entity_id=type_id,
+            action="update",
+            actor=user.username,
+            changes=changes,
+        )
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Изменение типа конфликтует с действующими связями"
+        ) from exc
     return obj
 
 
@@ -231,14 +242,18 @@ async def create_relation(
     rtype = await session.scalar(
         select(RelationType).where(RelationType.id == data.type_id).with_for_update(read=True)
     )
-    # Блокируем оба CI в одном порядке, чтобы удаление не оставило живую связь.
-    cis = await session.scalars(
-        select(CI)
-        .where(CI.id.in_([data.source_id, data.target_id]))
-        .order_by(CI.id)
-        .with_for_update(of=CI)
-    )
-    endpoints = {ci.id: ci for ci in cis}
+    endpoint_ids = {data.source_id, data.target_id}
+    if not user.has(Role.ADMIN):
+        source_is_id = await session.scalar(
+            select(Relation.target_id).where(
+                Relation.source_id == data.source_id,
+                Relation.type_id == MEMBER_OF_ID,
+                Relation.deleted_at.is_(None),
+            )
+        )
+        if source_is_id is not None:
+            endpoint_ids.add(source_is_id)
+    endpoints = await lock_endpoints(session, endpoint_ids)
     source = endpoints.get(data.source_id)
     target = endpoints.get(data.target_id)
     if rtype is None or source is None or target is None:
@@ -251,12 +266,10 @@ async def create_relation(
     if rtype.id == MEMBER_OF_ID:
         raise HTTPException(status.HTTP_409_CONFLICT, "Членство CI в ИС нельзя изменить")
     await require_ci_editor(session, user, source)
-    pair = {"source": source.type.code, "target": target.type.code}
-    allowed = not rtype.allowed_pairs or pair in rtype.allowed_pairs
-    if not allowed:
+    if not relation_pair_allowed(rtype, source, target):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
-            f"{rtype.code} is not allowed between {pair['source']} and {pair['target']}",
+            f"{rtype.code} is not allowed between {source.type.code} and {target.type.code}",
         )
     try:
         validate_relation_attributes(

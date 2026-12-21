@@ -14,10 +14,32 @@ from app.core.db import get_session
 from app.core.security import Role, User, require
 from app.models import CI, CIStatus, CIType, ISEditor, Relation
 from app.models.relation import MEMBER_OF_ID
-from app.schemas import CIIn, CIOut, CIUpdate, Direction, Graph, ISEditorIn, ISEditorOut, Page
+from app.schemas import (
+    AuditEventOut,
+    CIIn,
+    CIOut,
+    CIRestoreOut,
+    CISearchMode,
+    CISortField,
+    CIUpdate,
+    DeletedCIOut,
+    Direction,
+    Graph,
+    ISEditorIn,
+    ISEditorOut,
+    Page,
+    SortDirection,
+)
 from app.services import audit, graph
 from app.services.attributes import AttributeValidationError, validate_ci_attributes
+from app.services.ci_search import attribute_conditions, exact_ip, exact_name, search_condition
 from app.services.permissions import require_ci_editor, require_is_editor
+from app.services.restoration import (
+    authorize_restore,
+    historical_is_ids,
+    load_restore_context,
+    restore_links,
+)
 
 router = APIRouter(prefix="/cis", tags=["cis"])
 
@@ -124,35 +146,83 @@ async def _vm_name(
     return normalized
 
 
+async def _validate_ci_patch(
+    session: AsyncSession, ci: CI, patch: dict, *, restoring: bool = False
+) -> None:
+    for field in ("name", "status", "tags", "attributes"):
+        if field in patch and patch[field] is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
+    if ci.type.code == "vm" and (restoring or "name" in patch):
+        patch["name"] = await _vm_name(session, ci.type_id, patch.get("name", ci.name), ci.id)
+    if restoring or "attributes" in patch:
+        attributes = patch.get("attributes", ci.attributes)
+        _validate(ci.type, attributes)
+        if ci.type.code == "information_system":
+            await _validate_system_code(session, ci.type_id, attributes.get("code"), ci.id)
+
+
 @router.get("", response_model=Page[CIOut])
 async def list_cis(
     session: Annotated[AsyncSession, Depends(get_session)],
     _: Annotated[User, Depends(require(Role.VIEWER))],
-    type_id: int | None = None,
+    type_id: Annotated[list[int] | None, Query()] = None,
     status_: Annotated[list[CIStatus] | None, Query(alias="status")] = None,
-    owner: str | None = None,
+    is_id: Annotated[list[uuid.UUID] | None, Query()] = None,
+    owner: Annotated[list[str] | None, Query()] = None,
     tag: Annotated[list[str] | None, Query()] = None,
     q: str | None = None,
+    search_mode: CISearchMode = "name_description",
+    name: Annotated[str | None, Query(min_length=1, max_length=255)] = None,
+    ip: Annotated[str | None, Query(min_length=1)] = None,
     itsm_key: Annotated[str | None, Query(min_length=1, max_length=255)] = None,
-    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    attribute_filters: Annotated[
+        str | None,
+        Query(description='JSON-массив фильтров: [{"field":"ram_gb","op":"range","minimum":4}]'),
+    ] = None,
+    sort_by: CISortField = "name",
+    sort_direction: SortDirection = "asc",
+    limit: Annotated[int, Query(description="Размер страницы: 25, 50 или 100")] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ):
-    # TODO(FR-2): фильтр по значениям атрибутов, сортировка, полнотекстовый поиск
-    stmt = select(CI).where(CI.deleted_at.is_(None))
-    if type_id is not None:
-        stmt = stmt.where(CI.type_id == type_id)
+    """FR-2: И между полями, ИЛИ между выбранными значениями одного поля."""
+    if limit not in {25, 50, 100}:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, {"limit": "Допустимы 25, 50 или 100"}
+        )
+    stmt = select(CI).join(CIType, CIType.id == CI.type_id).where(CI.deleted_at.is_(None))
+    if type_id:
+        stmt = stmt.where(CI.type_id.in_(type_id))
     if status_:
         stmt = stmt.where(CI.status.in_(status_))
+    if is_id:
+        members = select(Relation.source_id).where(
+            Relation.type_id == MEMBER_OF_ID,
+            Relation.target_id.in_(is_id),
+            Relation.deleted_at.is_(None),
+        )
+        stmt = stmt.where(CI.id.in_(members))
     if owner:
-        stmt = stmt.where(CI.owner == owner)
+        stmt = stmt.where(CI.owner.in_(owner))
     if tag:
-        stmt = stmt.where(CI.tags.contains(tag))
+        stmt = stmt.where(CI.tags.overlap(tag))
     if q:
-        stmt = stmt.where(or_(CI.name.ilike(f"%{q}%"), CI.description.ilike(f"%{q}%")))
+        stmt = stmt.where(search_condition(q, search_mode))
+    if name is not None:
+        stmt = stmt.where(exact_name(name))
+    if ip is not None:
+        stmt = stmt.where(exact_ip(ip))
     if itsm_key is not None:
         stmt = stmt.where(CI.itsm_key == itsm_key)
+    stmt = stmt.where(*attribute_conditions(attribute_filters))
     total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
-    items = (await session.scalars(stmt.order_by(CI.name).limit(limit).offset(offset))).all()
+    sort_column = {
+        "name": func.lower(CI.name),
+        "type": func.lower(CIType.name),
+        "status": CI.status,
+        "updated_at": CI.updated_at,
+    }[sort_by]
+    order = sort_column.desc() if sort_direction == "desc" else sort_column.asc()
+    items = (await session.scalars(stmt.order_by(order, CI.id).limit(limit).offset(offset))).all()
     return Page(
         items=await _ci_outputs(session, items), total=total or 0, limit=limit, offset=offset
     )
@@ -165,6 +235,33 @@ async def get_ci(
     _: Annotated[User, Depends(require(Role.VIEWER))],
 ):
     return await _ci_output(session, await _get_alive(session, ci_id))
+
+
+@router.get("/{ci_id}/history", response_model=list[AuditEventOut])
+async def ci_history(
+    ci_id: uuid.UUID,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
+    entity: str | None = None,
+    actor: str | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    """FR-17: история CI, его входящих и исходящих связей и перечня УЗ ИС."""
+    if await session.scalar(select(CI.id).where(CI.id == ci_id)) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    return await audit.list_events(
+        session,
+        ci_id=ci_id,
+        entity=entity,
+        actor=actor,
+        since=since,
+        until=until,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.post("", response_model=CIOut, status_code=status.HTTP_201_CREATED)
@@ -295,15 +392,7 @@ async def update_ci(
                 "current": current.model_dump(mode="json"),
             },
         )
-    for field in ("name", "status", "tags", "attributes"):
-        if field in patch and patch[field] is None:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {field: "Обязательное поле"})
-    if ci.type.code == "vm" and "name" in patch:
-        patch["name"] = await _vm_name(session, ci.type_id, patch["name"], ci.id)
-    if "attributes" in patch:
-        _validate(ci.type, patch["attributes"])
-        if ci.type.code == "information_system":
-            await _validate_system_code(session, ci.type_id, patch["attributes"].get("code"), ci.id)
+    await _validate_ci_patch(session, ci, patch)
     changes = audit.diff({k: getattr(ci, k) for k in patch}, patch)
     # FR-16: не изменяем автора, время или версию при сохранении без правок.
     if not changes:
@@ -382,6 +471,79 @@ async def delete_ci(
         session, entity="ci", entity_id=ci.id, action="delete", actor=user.username, changes=changes
     )
     await session.commit()
+
+
+@router.get("/{ci_id}/deleted", response_model=DeletedCIOut)
+async def get_deleted_ci(
+    ci_id: uuid.UUID,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    _: Annotated[User, Depends(require(Role.VIEWER))],
+):
+    """FR-4: данные удалённого CI для формы восстановления."""
+    ci = await session.scalar(select(CI).where(CI.id == ci_id, CI.deleted_at.is_not(None)))
+    if ci is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    parents = await historical_is_ids(session, ci.id)
+    is_id = next(iter(parents)) if len(parents) == 1 else None
+    return DeletedCIOut.model_validate(ci).model_copy(update={"is_id": is_id})
+
+
+@router.post("/{ci_id}/restore", response_model=CIRestoreOut)
+async def restore_ci(
+    ci_id: uuid.UUID,
+    data: CIUpdate,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    user: Annotated[User, Depends(require(Role.EDITOR))],
+):
+    """FR-4: восстанавливает CI, исправления полей и допустимые связи в одной транзакции."""
+    context = await load_restore_context(session, ci_id)
+    ci = context.ci
+    is_id = await authorize_restore(session, user, context)
+    if ci.updated_at != data.updated_at:
+        current = DeletedCIOut.model_validate(ci).model_copy(update={"is_id": is_id})
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {
+                "code": "ci_conflict",
+                "message": "Запись изменена другим пользователем",
+                "current": current.model_dump(mode="json"),
+            },
+        )
+    patch = data.model_dump(exclude_unset=True, exclude={"updated_at"})
+    await _validate_ci_patch(session, ci, patch, restoring=True)
+    old = {**_snapshot(ci), "deleted_at": ci.deleted_at.isoformat()}
+    changes = audit.diff({k: getattr(ci, k) for k in patch}, patch)
+    for field in changes:
+        setattr(ci, field, patch[field])
+        if field == "attributes":
+            flag_modified(ci, field)
+    ci.deleted_at = None
+    ci.updated_by = user.username
+    audit.record(
+        session,
+        entity="ci",
+        entity_id=ci.id,
+        action="restore",
+        actor=user.username,
+        changes=audit.diff(old, {**_snapshot(ci), "deleted_at": None}),
+    )
+    try:
+        await session.flush()
+        restored, skipped = await restore_links(session, context, user.username, is_id)
+        await session.refresh(ci)
+        result = CIRestoreOut(
+            ci=await _ci_output(session, ci),
+            restored_relation_ids=restored,
+            skipped_relations=skipped,
+        )
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise _ci_integrity_error(exc) from exc
+    except HTTPException:
+        await session.rollback()
+        raise
+    return result
 
 
 async def _get_system(session: AsyncSession, is_id: uuid.UUID, *, lock: bool = False) -> CI:
