@@ -6,15 +6,14 @@
 
 | Статус | Задач |
 |---|---:|
-| Done | 16 |
-| In Progress | 2 |
-| To Do | 2 |
+| Done | 18 |
+| To Do | 3 |
 
 ## D0. Discovery (выполнено)
 
 | Jira | Пункты плана | Статус | Коммитов |
 |---|---|---|---:|
-| [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) — Проработка требований для CMDB | — | In Progress | 0 |
+| [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) — Проработка требований для CMDB | — | Done | 0 |
 
 ## E0. Основа (сделано)
 
@@ -38,13 +37,13 @@
 
 | Jira | Пункты плана | Статус | Коммитов |
 |---|---|---|---:|
-| [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) — E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI | E2.1, E2.2, E2.3, E2.4, E2.5, E2.6, E2.7, E2.8, E2.9, E2.10, E2.11 | Done | 7 |
+| [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) — E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI | E2.1, E2.2, E2.3, E2.4, E2.5, E2.6, E2.7, E2.8, E2.9, E2.10, E2.11 | Done | 8 |
 
 ## E9. Эксплуатационные требования и приёмка
 
 | Jira | Пункты плана | Статус | Коммитов |
 |---|---|---|---:|
-| [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) — Проработка требований для CMDB | E9.5, E9.6 | In Progress | 0 |
+| [CMDB-2](https://jira.ilabudev.ru/browse/CMDB-2) — Проработка требований для CMDB | E9.5, E9.6 | Done | 0 |
 
 ## Вне плана
 
@@ -57,6 +56,7 @@
 | [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | Done | 2 |
 | [CMDB-15](https://jira.ilabudev.ru/browse/CMDB-15) — Добавить документацию архитектуры и чек-лист безопасности | Done | 2 |
 | [CMDB-16](https://jira.ilabudev.ru/browse/CMDB-16) — Подключить GSD Core и согласовать существующую документацию проекта, пройти этап discuss для фазы E2 | Done | 6 |
-| [CMDB-17](https://jira.ilabudev.ru/browse/CMDB-17) — Разработать дизайн-систему интерфейса CMDB | In Progress | 1 |
+| [CMDB-17](https://jira.ilabudev.ru/browse/CMDB-17) — Разработать дизайн-систему интерфейса CMDB | Done | 1 |
 | [CMDB-18](https://jira.ilabudev.ru/browse/CMDB-18) — Разработать продуктовую стратегию CMDB | To Do | 2 |
 | [CMDB-19](https://jira.ilabudev.ru/browse/CMDB-19) — Подготовить продуктовое описание CMDB (product.md) | Done | 2 |
+| [CMDB-21](https://jira.ilabudev.ru/browse/CMDB-21) — UX и макет интерфейса сетевых взаимодействий ИС (С10) | To Do | 0 |
