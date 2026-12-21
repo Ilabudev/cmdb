@@ -7,7 +7,8 @@
 | Статус | Задач |
 |---|---:|
 | Done | 18 |
-| To Do | 3 |
+| In Progress | 1 |
+| To Do | 2 |
 
 ## D0. Discovery (выполнено)
 
@@ -59,4 +60,4 @@
 | [CMDB-17](https://jira.ilabudev.ru/browse/CMDB-17) — Разработать дизайн-систему интерфейса CMDB | Done | 1 |
 | [CMDB-18](https://jira.ilabudev.ru/browse/CMDB-18) — Разработать продуктовую стратегию CMDB | To Do | 2 |
 | [CMDB-19](https://jira.ilabudev.ru/browse/CMDB-19) — Подготовить продуктовое описание CMDB (product.md) | Done | 2 |
-| [CMDB-21](https://jira.ilabudev.ru/browse/CMDB-21) — UX и макет интерфейса сетевых взаимодействий ИС (С10) | To Do | 0 |
+| [CMDB-21](https://jira.ilabudev.ru/browse/CMDB-21) — UX и макет интерфейса сетевых взаимодействий ИС (С10) | In Progress | 1 |
