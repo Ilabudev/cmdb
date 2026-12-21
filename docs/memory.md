@@ -32,6 +32,7 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 ### CMDB-21 — UX и макет интерфейса сетевых взаимодействий ИС (С10)
 Статус: Done
 
+- статус задачи CMDB-21 в журнале — Done
 - объединить материалы UX С10 с main
 - добавить скриншоты макета С10
 - подготовить UX и макет сценария С10
@@ -210,6 +211,9 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
+
+### CMDB-22 — UX и макеты раздела «Информационные системы» и навигации CMDB
+Статус: In Progress
 
 ### CMDB-2 — Проработка требований для CMDB
 Статус: Done

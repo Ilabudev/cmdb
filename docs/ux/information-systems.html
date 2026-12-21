@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CMDB · Информационные системы</title>
+<style>
+
+
+:root {
+  color-scheme: light;
+  --primary:#395e66; --hover:#2e4e55; --canvas:#f5f8f7; --surface:#fff;
+  --subtle:#eaf2ef; --ink:#182c2d; --muted:#465e5d; --border:#a9bfba;
+  --focus:#1d5255; --selected:#d9eee5; --error:#a12727; --success:#176044;
+  font-family:Inter,Arial,sans-serif; color:var(--ink); background:var(--canvas);
+  font-size:14px; line-height:1.45;
+}
+* { box-sizing:border-box; }
+body { margin:0; }
+button,input,select { font:inherit; color:inherit; min-height:44px; border-radius:4px; }
+button { background:white; border:1px solid var(--primary); color:var(--primary); padding:8px 16px; font-weight:600; cursor:pointer; }
+button:hover { background:var(--subtle); }
+button:disabled { background:var(--subtle); color:var(--muted); border-color:var(--border); cursor:not-allowed; }
+button.primary { background:var(--primary); color:white; }
+button.primary:hover { background:var(--hover); }
+button.primary:disabled { background:var(--subtle); color:var(--muted); }
+:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+input,select { background:white; border:1px solid var(--muted); padding:10px 12px; width:100%; min-width:0; }
+input[type=checkbox],input[type=radio] { width:20px; height:20px; min-height:auto; accent-color:var(--primary); }
+a { color:var(--primary); }
+p,h1,h2,h3 { margin:0; }
+h1 { font-size:32px; font-weight:600; line-height:1.2; }
+h2 { font-size:24px; font-weight:600; line-height:1.25; }
+h3 { font-size:20px; font-weight:600; }
+small,.muted { color:var(--muted); }
+.mono { font-family:ui-monospace,monospace; overflow-wrap:anywhere; }
+.top { height:64px; background:white; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 24px; gap:16px; }
+.brand { display:flex; align-items:center; gap:12px; font-size:20px; font-weight:600; }
+.mark { display:grid; place-items:center; width:32px; height:32px; border-radius:8px; background:var(--primary); color:white; font-size:20px; }
+.shell { display:grid; grid-template-columns:228px minmax(0,1fr); min-height:calc(100vh - 64px); }
+aside { background:white; border-right:1px solid var(--border); padding:24px 12px; }
+nav .navitem { display:flex; align-items:center; gap:12px; min-height:44px; padding:10px 12px; margin-bottom:4px; border-radius:4px; color:var(--muted); }
+nav .active { background:var(--selected); color:var(--ink); font-weight:600; }
+nav .navicon { color:var(--primary); font-size:19px; width:24px; text-align:center; }
+main { width:100%; max-width:1488px; margin:0 auto; padding:24px 32px 40px; min-width:0; }
+.crumbs { margin-bottom:16px; color:var(--muted); }
+.heading { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:24px; }
+.context { display:flex; gap:16px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+.tag { display:inline-block; background:var(--subtle); border-radius:4px; padding:4px 8px; font-weight:600; }
+
+.shell {grid-template-columns:248px minmax(0,1fr)}
+.navitem {text-decoration:none}
+.navitem.secondary {margin-top:20px;border-top:1px solid var(--subtle);padding-top:16px}
+.card {background:white;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+
+.filters {display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(3,minmax(140px,1fr)) auto;gap:12px;align-items:end;padding:24px}
+label {display:block;font-weight:600}
+label input,label select {margin-top:6px;font-weight:400}
+.own {grid-column:1/-1;display:flex;gap:8px;align-items:center;font-weight:400;min-height:44px}
+.own input {margin:0}
+.list-head {padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--canvas)}
+.table-wrap {overflow:auto}
+table {width:100%;min-width:850px;border-collapse:collapse;text-align:left}
+th,td {padding:12px 16px;border-bottom:1px solid var(--subtle);vertical-align:middle}
+th:first-child,td:first-child {padding-left:24px}
+th:last-child,td:last-child {padding-right:24px}
+th {background:var(--subtle)}
+th button {background:none;border:0;padding:0;color:var(--ink);text-align:left}
+td a,.name {color:var(--primary);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.name {background:none;border:0;padding:0;text-align:left}
+.status {display:inline-flex;align-items:center;gap:7px;color:var(--success);white-space:nowrap}
+.status::before {content:"";width:8px;height:8px;background:currentColor;border-radius:50%;flex-shrink:0}
+.status.maintenance {color:#805500}
+.status.other {color:var(--muted)}
+.footer {padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.pages {display:flex;gap:8px;align-items:center}
+.pages select {width:auto}
+.empty {padding:48px 24px;color:var(--muted);text-align:center}
+.demo {margin-top:20px;padding:12px 16px;border:1px dashed var(--border);border-radius:8px;color:var(--muted)}
+.mobile-menu {display:none}
+dialog {width:min(480px,calc(100% - 32px));border:1px solid var(--border);border-radius:16px;padding:24px;color:var(--ink)}
+dialog::backdrop {background:rgba(24,44,45,.45)}
+[hidden] {display:none!important}
+@media(max-width:1023px){.shell{grid-template-columns:1fr}aside{display:none;border-right:0;border-bottom:1px solid var(--border)}aside.open{display:block}.mobile-menu{display:block}.filters{grid-template-columns:1fr 1fr}.own{grid-column:1/-1}}
+@media(max-width:767px){.profile{display:none}.top{padding:0 16px}main{padding:16px}h1{font-size:28px}.filters{grid-template-columns:1fr;padding:16px}.list-head,.footer{padding:16px}.pages{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="mark" aria-hidden="true">⌘</span> CMDB</div><button class="mobile-menu" id="menu" aria-expanded="false" aria-controls="sidebar">Меню</button><div class="profile"><strong>Ответственный за ИС</strong> <span class="muted">· Редактирование CI</span></div></header>
+<div class="shell">
+<aside id="sidebar"><nav aria-label="Основная навигация">
+<div class="navitem active" aria-current="page"><span class="navicon">▤</span>Информационные системы</div>
+<a class="navitem" href="s10-network-rules.html"><span class="navicon">↔</span>Сетевые взаимодействия</a>
+<div class="navitem"><span class="navicon">▦</span>Конфигурационные единицы</div>
+<div class="navitem"><span class="navicon">◎</span>Анализ влияния</div>
+<div class="navitem secondary"><span class="navicon">▧</span>Шаблоны сетевых взаимодействий</div>
+<div class="navitem"><span class="navicon">⇧</span>Импорт</div>
+<div class="navitem"><span class="navicon">◷</span>История изменений</div>
+<div class="navitem"><span class="navicon">⚙</span>Администрирование</div>
+</nav></aside>
+
+<main>
+<div class="heading"><div><h1>Информационные системы</h1><p class="muted" style="margin-top:8px">Реестр прикладных и служебных информационных систем</p></div></div>
+<section class="card" aria-label="Реестр информационных систем">
+<form class="filters" id="filters">
+<label>Поиск ИС<input id="query" type="search" placeholder="Наименование или код"></label>
+<label>Вид ИС<select id="kind"><option value="">Все виды</option><option>Прикладная</option><option>Служебная</option></select></label>
+<label>Критичность<select id="criticality"><option value="">Все уровни</option><option>Миссионно-критичная</option><option>Бизнес-критичная</option><option>Бизнес-операционная</option><option>Офисная</option></select></label>
+<label>Статус<select id="status"><option value="">Все статусы</option><option>Активная</option><option>Запланирована</option><option>Обслуживание</option><option>Выведена из эксплуатации</option></select></label>
+<button type="reset">Сбросить</button>
+<label class="own"><input type="checkbox" id="own">Только ИС, доступные мне для редактирования</label>
+</form>
+<div class="list-head"><strong id="count" role="status"></strong></div>
+<div class="table-wrap" id="tableWrap"><table><thead><tr><th data-key="code"><button>Код</button></th><th data-key="name"><button>Наименование ↑</button></th><th data-key="kind"><button>Вид ИС</button></th><th data-key="criticality"><button>Критичность</button></th><th data-key="count"><button>Количество CI</button></th><th data-key="status"><button>Статус</button></th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="empty" id="empty" hidden>По заданным фильтрам ничего не найдено.</p>
+<div class="footer"><span id="range" class="muted"></span><div class="pages"><label for="pageSize">На странице</label><select id="pageSize"><option>25</option><option selected>50</option><option>100</option></select><button id="prev" aria-label="Предыдущая страница">‹</button><span id="page">1</span><button id="next" aria-label="Следующая страница">›</button></div></div>
+</section>
+<p class="demo">Демонстрационные данные · CMDB-22 · UX-макет реестра ИС</p>
+</main></div>
+<dialog id="detail"><h2 id="detailName"></h2><p id="detailText" class="muted" style="margin:16px 0"></p><form method="dialog"><button>Закрыть</button></form></dialog>
+<script>
+const systems=[
+ ["BILL","Биллинг","Прикладная","Бизнес-критичная",7,"Активная",true],
+ ["DNS","Служба DNS","Служебная","Миссионно-критичная",6,"Активная",false],
+ ["ERP","ERP","Прикладная","Бизнес-критичная",18,"Активная",true],
+ ["CRM","CRM","Прикладная","Бизнес-операционная",12,"Активная",false],
+ ["INFRA","Общая инфраструктура","Служебная","Миссионно-критичная",46,"Активная",false],
+ ["PORTAL","Корпоративный портал","Прикладная","Офисная",9,"Активная",true],
+ ["MON","Мониторинг","Служебная","Бизнес-операционная",5,"Обслуживание",false],
+ ["DWH","Хранилище данных","Прикладная","Бизнес-критичная",14,"Запланирована",true]
+].map(([code,name,kind,criticality,count,status,own])=>({code,name,kind,criticality,count,status,own}));
+const $=id=>document.getElementById(id);
+let sortKey='name',dir=1,page=1,totalPages=1;
+function node(tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;return el;}
+function render(){
+ const q=$('query').value.trim().toLowerCase();
+ const filtered=systems.filter(s=>(!q||s.name.toLowerCase().includes(q)||s.code.toLowerCase().includes(q))&&['kind','criticality','status'].every(key=>!$(key).value||s[key]===$(key).value)&&(!$('own').checked||s.own));
+ filtered.sort((a,b)=>dir*(typeof a[sortKey]==='number'?a[sortKey]-b[sortKey]:a[sortKey].localeCompare(b[sortKey],'ru')));
+ const size=Number($('pageSize').value);totalPages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,totalPages);
+ const start=(page-1)*size,visible=filtered.slice(start,start+size);
+ $('count').textContent='Найдено ИС: '+filtered.length+' из '+systems.length;
+ $('range').textContent=filtered.length?'Показано '+(start+1)+'–'+(start+visible.length)+' из '+filtered.length:'Нет записей';
+ $('page').textContent=page+' / '+totalPages;$('prev').disabled=page===1;$('next').disabled=page===totalPages;
+ $('empty').hidden=!!filtered.length;$('tableWrap').hidden=!filtered.length;
+ $('rows').replaceChildren();
+ for(const system of visible){
+  const row=$('rows').insertRow();row.insertCell().append(node('span',system.code,'mono'));
+  const name=system.code==='BILL'?node('a',system.name):node('button',system.name,'name');
+  if(system.code==='BILL')name.href='information-system-card.html';else name.addEventListener('click',()=>{$('detailName').textContent=system.name;$('detailText').textContent=system.code+' · '+system.kind+' · '+system.criticality+' · '+system.count+' CI';$('detail').showModal();});
+  row.insertCell().append(name);row.insertCell().textContent=system.kind;row.insertCell().textContent=system.criticality;row.insertCell().textContent=system.count;
+  row.insertCell().append(node('span',system.status,'status'+(system.status==='Активная'?'':system.status==='Обслуживание'?' maintenance':' other')));
+ }
+ document.querySelectorAll('th[data-key]').forEach(th=>{const button=th.firstElementChild;button.textContent=button.textContent.replace(/ [↑↓]$/,'')+(th.dataset.key===sortKey?(dir===1?' ↑':' ↓'):'');th.setAttribute('aria-sort',th.dataset.key===sortKey?(dir===1?'ascending':'descending'):'none');});
+}
+$('filters').addEventListener('input',()=>{page=1;render();});
+$('filters').addEventListener('reset',()=>{page=1;setTimeout(render);});
+$('pageSize').addEventListener('change',()=>{page=1;render();});
+$('prev').addEventListener('click',()=>{page--;render();});$('next').addEventListener('click',()=>{page++;render();});
+document.querySelectorAll('th[data-key] button').forEach(button=>button.addEventListener('click',()=>{const key=button.parentElement.dataset.key;dir=key===sortKey?-dir:1;sortKey=key;page=1;render();}));
+$('menu').addEventListener('click',()=>{$('menu').setAttribute('aria-expanded',$('sidebar').classList.toggle('open'));});
+render();
+</script>
+</body>
+</html>
