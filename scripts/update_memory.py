@@ -26,6 +26,7 @@ MEMORY = ROOT / "docs" / "memory.md"
 ROADMAP = ROOT / "docs" / "roadmap.md"
 PROGRESS = ROOT / "docs" / "progress.md"
 PLAN = ROOT / "docs" / "plan.md"
+FEATURES = ROOT / "docs" / "features.md"
 TASKS = ROOT / "scripts" / "memory_tasks.json"
 
 JIRA_URL = os.environ.get("JIRA_URL", "https://jira.ilabudev.ru").rstrip("/")
@@ -211,7 +212,7 @@ def plan_stages() -> list[tuple[str, str, list[tuple[str, str, str]]]]:
                 stages.append((*stage, items))
             stage = match.group(1), match.group(2)
             items = []
-        elif stage and stage[0] in {"D0", "E0"} and line.startswith("| CMDB-"):
+        elif stage and stage[0] in {"D0", "D1", "E0"} and line.startswith("| CMDB-"):
             cells = [cell.strip() for cell in line.strip("|").split("|")]
             if len(cells) == 2:
                 items.append((cells[0], cells[1], cells[0]))
@@ -224,15 +225,124 @@ def plan_stages() -> list[tuple[str, str, list[tuple[str, str, str]]]]:
     return stages
 
 
+def table_rows(path: Path, pattern: str) -> list[list[str]]:
+    """Строки Markdown-таблиц с заданным форматом идентификатора."""
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| "):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if re.fullmatch(pattern, cells[0]):
+            rows.append(cells)
+    return rows
+
+
+def feature_plan(
+    stages: list[tuple[str, str, list[tuple[str, str, str]]]],
+) -> list[dict]:
+    """Объединяет поставку из плана, реестр фич и Jira технических работ."""
+    registry = {row[0]: row for row in table_rows(FEATURES, r"F-\d+") if len(row) == 6}
+    work_jira = {item_id: jira for _, _, items in stages for item_id, _, jira in items}
+    product_stages = {row[0] for row in table_rows(PLAN, r"P\d+")}
+    ux = {}
+    for row in table_rows(FEATURES, r"F-\d+(?:–F-\d+)?"):
+        if len(row) != 3:
+            continue
+        first, *last = re.findall(r"\d+", row[0])
+        for number in range(int(first), int(last[0] if last else first) + 1):
+            ux[f"F-{number:02d}"] = row[1]
+    planned = table_rows(PLAN, r"F-\d+")
+    if len(planned) != len(registry) or {row[0] for row in planned} != set(registry):
+        raise ValueError("Реестр фич и продуктовый план не совпадают")
+
+    result = []
+    for feature_id, stage, depends, nfr, work, jira, readiness in planned:
+        if stage not in product_stages:
+            raise ValueError(f"Неизвестный этап {stage} у {feature_id}")
+        if set(re.findall(r"F-\d+", depends)) - registry.keys():
+            raise ValueError(f"Неизвестная зависимость у {feature_id}")
+        _, group, name, _, fr, scenarios = registry[feature_id]
+        work_ids = work.split(", ")
+        references = [jira, *(work_jira[item_id] for item_id in work_ids)]
+        keys = sorted(
+            set(re.findall(r"CMDB-\d+", " ".join(references))), key=issue_number
+        )
+        result.append(
+            {
+                "id": feature_id,
+                "stage": stage,
+                "group": group,
+                "name": name,
+                "depends": depends,
+                "fr": fr,
+                "nfr": nfr,
+                "scenarios": scenarios,
+                "work": work,
+                "jira": keys,
+                "readiness": readiness,
+                "ux": ux.get(feature_id, "Не оценивался"),
+            }
+        )
+    return result
+
+
+def jira_refs(keys: list[str], tasks: dict[str, dict[str, str]]) -> str:
+    return (
+        ", ".join(
+            f"[{key}](https://jira.ilabudev.ru/browse/{key})"
+            f" ({tasks.get(key, {}).get('status', 'нет в кэше')})"
+            for key in keys
+        )
+        or "—"
+    )
+
+
 def render_roadmap(tasks: dict[str, dict[str, str]]) -> str:
     lines = [
         "# Roadmap CMDB",
         "",
-        "Источник этапов и зависимостей — [план](plan.md); статусов — Jira.",
+        (
+            "Источник поставки и готовности — [план](plan.md), FR и сценариев — "
+            "[реестр фич](features.md), статусов связанных работ — Jira."
+        ),
+        "",
+        "## Продуктовая поставка",
+        "",
+        (
+            "Готовность фичи отражает подтверждённый результат. Статусы Jira в отдельном "
+            "столбце относятся к работам, включая завершённое ядро и UX-проектирование."
+        ),
+        "",
+        (
+            "Общие NFR-3–8 действуют для всех фич по применимости. "
+            "Дополнительные NFR приведены в таблице."
+        ),
         "",
     ]
-    for code, title, items in plan_stages():
-        lines += [f"## {code}. {title}", ""]
+    stages = plan_stages()
+    features = feature_plan(stages)
+    for stage, title, prerequisites, acceptance in table_rows(PLAN, r"P\d+"):
+        lines += [
+            f"### {stage}. {title}",
+            "",
+            f"Предусловия — {prerequisites}. Приёмка — {acceptance}.",
+            "",
+            "| Фича | Группа | Зависит от | FR | NFR дополнительно | Сценарии | Работы | Jira (статус) | UX | Готовность |",
+            "|---|---|---|---|---|---|---|---|---|---|",
+        ]
+        for feature in features:
+            if feature["stage"] != stage:
+                continue
+            lines.append(
+                f"| {feature['id']} — {feature['name']} | {feature['group']} | {feature['depends']} | "
+                f"{feature['fr']} | {feature['nfr']} | {feature['scenarios']} | "
+                f"{feature['work']} | {jira_refs(feature['jira'], tasks)} | "
+                f"{feature['ux']} | {feature['readiness']} |"
+            )
+        lines.append("")
+    lines += ["## Технический план и история работ", ""]
+    for code, title, items in stages:
+        lines += [f"### {code}. {title}", ""]
         if not items:
             lines += ["Подробности — в плане.", ""]
             continue
@@ -278,8 +388,38 @@ def render_progress(commits: list[dict], tasks: dict[str, dict[str, str]]) -> st
     ]
     for status, count in sorted(counts.items()):
         lines.append(f"| {status} | {count} |")
+    stages = plan_stages()
+    features = feature_plan(stages)
+    readiness_counts = defaultdict(int)
+    for feature in features:
+        readiness_counts[feature["readiness"]] += 1
+    lines += [
+        "",
+        "## Готовность фич MVP",
+        "",
+        (
+            "Оценка — по подтверждённому состоянию в плане. "
+            "Статусы отдельных задач Jira не определяют готовность фичи."
+        ),
+        "",
+        "| Готовность | Фич |",
+        "|---|---:|",
+    ]
+    for readiness, count in sorted(readiness_counts.items()):
+        lines.append(f"| {readiness} | {count} |")
+    lines += [
+        "",
+        "| Этап | Фича | Готовность | Связанные работы Jira |",
+        "|---|---|---|---|",
+    ]
+    for feature in features:
+        lines.append(
+            f"| {feature['stage']} | {feature['id']} — {feature['name']} | "
+            f"{feature['readiness']} | {jira_refs(feature['jira'], tasks)} |"
+        )
     linked = set()
-    for stage, title, items in plan_stages():
+    lines += ["", "## Технические работы"]
+    for stage, title, items in stages:
         by_key = defaultdict(list)
         for item_id, _, jira in items:
             for key in re.findall(r"CMDB-\d+", jira):
@@ -288,7 +428,7 @@ def render_progress(commits: list[dict], tasks: dict[str, dict[str, str]]) -> st
             continue
         lines += [
             "",
-            f"## {stage}. {title}",
+            f"### {stage}. {title}",
             "",
             "| Jira | Пункты плана | Статус | Коммитов |",
             "|---|---|---|---:|",
@@ -299,14 +439,14 @@ def render_progress(commits: list[dict], tasks: dict[str, dict[str, str]]) -> st
             label = f"[{key}](https://jira.ilabudev.ru/browse/{key})"
             if task:
                 label += f" — {task['title']}"
-            points = ", ".join(by_key[key]) if stage not in {"D0", "E0"} else "—"
+            points = ", ".join(by_key[key]) if stage not in {"D0", "D1", "E0"} else "—"
             status = task["status"] if task else "нет в кэше"
             lines.append(f"| {label} | {points} | {status} | {committed[key]} |")
     unlinked = sorted(tasks.keys() - linked, key=issue_number)
     if unlinked:
         lines += [
             "",
-            "## Вне плана",
+            "## Вне технического плана",
             "",
             "| Jira | Статус | Коммитов |",
             "|---|---|---:|",
