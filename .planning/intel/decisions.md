@@ -48,7 +48,13 @@ AGENTS.md; отсутствие ADR не даёт разрешения их ме
 - scope: границы MVP.
 
 ## Уточнения discuss E2
-- source: docs/requirements.md FR-2, FR-4, FR-6, FR-16, FR-19, FR-32, NFR-9; .planning/phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md.
+- source: docs/requirements.md FR-2, FR-4, FR-6, FR-16, FR-19, FR-32, NFR-9; .planning/history/technical-phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md.
 - status: locked
 - decision: Подробные решения согласованы пользователем в discuss E2; они уточняют прежние правила. Права автоматического восстановления связей — по восстанавливаемому CI. Проверка конфликтов — timestamp updated_at. Ключевые атрибуты типов задаёт admin, обязательность/пустой ключ/проверка смены ключа определены FR-32.
 - scope: E2; проверка связей — также E3, интерфейс — E8 по исходному плану.
+
+## Продуктовый roadmap и детализация (CMDB-23)
+- source: docs/plan.md §2–3; docs/features.md; docs/user-stories.md; docs/scenarios.md С13.
+- status: locked
+- decision: Поставка по фичам P1–P6 с сохранением всех E*.N и результатов ранее выполненных работ. Epic соответствует группе, Feature — F-XX, User Story — US-FXX-NN с проверяемыми критериями AC-NN в Markdown. Сквозная приёмка объединяет истории и фичи. С13 утверждён; базовый проход в P1, полный после P2. Статусы задач отделены от готовности фич.
+- scope: планирование, трассировка, приёмка MVP.

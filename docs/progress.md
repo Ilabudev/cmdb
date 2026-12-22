@@ -7,7 +7,8 @@
 | Статус | Задач |
 |---|---:|
 | Done | 20 |
-| In Progress | 2 |
+| In Progress | 3 |
+| Open | 1 |
 | To Do | 1 |
 
 ## Готовность фич MVP
@@ -63,7 +64,7 @@
 | [CMDB-19](https://jira.ilabudev.ru/browse/CMDB-19) — Подготовить продуктовое описание CMDB (product.md) | — | Done | 2 |
 | [CMDB-21](https://jira.ilabudev.ru/browse/CMDB-21) — UX и макет интерфейса сетевых взаимодействий ИС (С10) | — | Done | 4 |
 | [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) — UX и макеты раздела «Информационные системы» и навигации CMDB | — | In Progress | 1 |
-| [CMDB-23](https://jira.ilabudev.ru/browse/CMDB-23) — Актуализация продуктового roadmap на основе реестра фич | — | In Progress | 0 |
+| [CMDB-23](https://jira.ilabudev.ru/browse/CMDB-23) — Актуализация продуктового roadmap на основе реестра фич | — | In Progress | 1 |
 
 ### E0. Основа (сделано)
 
@@ -105,3 +106,5 @@
 | [CMDB-13](https://jira.ilabudev.ru/browse/CMDB-13) — Настроить интеграцию Codex с Claude-Mem | Done | 1 |
 | [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | Done | 2 |
 | [CMDB-15](https://jira.ilabudev.ru/browse/CMDB-15) — Добавить документацию архитектуры и чек-лист безопасности | Done | 2 |
+| [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) — Детализация пользовательских историй F-01 — Реестр ИС | In Progress | 0 |
+| [CMDB-25](https://jira.ilabudev.ru/browse/CMDB-25) — Информационные системы | Open | 0 |

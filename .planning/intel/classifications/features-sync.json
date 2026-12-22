@@ -1,0 +1,25 @@
+{
+  "source_path": "docs/features.md",
+  "type": "PRD",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "CMDB — реестр фич MVP",
+  "summary": "23 фичи, группы, FR, сценарии, UX, декомпозиция и организационные правила Jira.",
+  "scope": [
+    "фичи",
+    "группы",
+    "продуктовый roadmap"
+  ],
+  "cross_refs": [
+    "product.md",
+    "requirements.md",
+    "scenarios.md",
+    "plan.md",
+    "user-stories.md"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Согласованные материалы CMDB-23, включены в проекцию GSD 2026-12-22.",
+  "source_sha256": "20624d12b3af2fd683a305111bc3edd884a8803020b07ba9816561946c549264",
+  "analyzed_at": "2026-12-22"
+}

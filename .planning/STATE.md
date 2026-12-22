@@ -1,65 +1,72 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.2
-current_phase: 2
-current_phase_name: E2; E0 — предварительная основа
-status: executing
-stopped_at: "Phase 2: CMDB-20, E2.1–E2.11 реализованы и проверены; следующий E3"
-last_updated: "2026-12-21T05:09:54.956Z"
-last_activity: 2026-12-21
-last_activity_desc: CMDB-20 In Progress; E2.1–E2.11 реализованы, С7/С8/С12 проходят через API
-state_head: 7cffb79eece762b5357e72cd400dfc8a6dde721b
+current_phase: 1
+current_phase_name: P1 — ИС, CI, доступ, аудит и настройки типов
+status: planning
+stopped_at: "P1: детализация группы Информационные системы F-01–F-05; спецификация F-01 в CMDB-24"
+last_updated: "2026-12-22"
+last_activity: 2026-12-22
+last_activity_desc: Продуктовый roadmap P1–P6 синхронизирован с GSD; E2 завершён по Jira, текущая работа — детализация F-01
+state_head: 1eee049867d32bc5b8fb6962f6bdeaad9431f106
 progress:
-  total_phases: 9
-  completed_phases: 3
+  total_phases: 6
+  completed_phases: 0
   total_plans: 0
   completed_plans: 0
+  percent: 0
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-20)
+See: .planning/PROJECT.md (updated 2026-12-22)
 
 **Core value:** Проверяемая картина инфраструктуры, зависимостей и сетевых взаимодействий.
-**Current focus:** E2 — ядро: аудит, права, типы, ИС, CI.
+**Current focus:** P1 — ИС, CI, доступ, аудит и настройки типов. Ближайшая продуктовая группа — «Информационные системы» (F-01–F-05).
 
 ## Current Position
 
-Phase: 2 of 9 (E2; E0 — предварительная основа)
-Plan: существующий docs/plan.md, задачи E2.1–E2.11; GSD XML PLAN.md пока не импортированы.
-Status: реализация E2 завершена и проверена; CMDB-20 In Progress, ветка CMDB-20-e2-core.
-Last activity: 2026-12-21 — E2.1–E2.11 реализованы. С7, С8 и С12 проверены через API. 77 тестов PostgreSQL прошли; Ruff, сборка frontend и Alembic check зелёные. На временной БД с 20 001 CI и 100 000 связей максимальный p95 семи вариантов GET /cis составил 202,1 мс (20 последовательных запросов на вариант).
+Phase: 1 of 6 (P1 — ИС, CI, доступ, аудит и настройки типов)
+Plan: TBD; XML PLAN.md ещё отсутствуют.
+Status: Planning — детализация пользовательских историй и критериев приёмки.
+Last activity: 2026-12-22 — GSD синхронизирован с продуктовым roadmap CMDB-23.
 
-D0: документы подготовлены. E0: Complete. E1.1–E1.7: CMDB-5 Done по Jira.
-E2: реализация и техническая приёмка через API завершены; CMDB-20 остаётся In Progress до явного закрытия. E3–E9: выполнение этапов не подтверждено; E8.12 не завершена.
-GSD total_plans=0 означает отсутствие XML PLAN.md, а не отсутствие исходного плана.
+Progress: [░░░░░░░░░░] 0% (0 из 6 продуктовых фаз принято).
+
+Готовность 23 фич из исходного плана: 16 частично, 7 запланировано, 0 готово.
+D0, E0 и E1 завершены; E2.1–E2.11 — CMDB-20 Done. С7, С8, С12 проходят через API. Сохранены подтверждённые результаты исполнявшихся ранее проверок: 77 тестов PostgreSQL, Ruff, сборка frontend и Alembic check; нагрузочный замер GET /cis на 20 001 CI и 100 000 связей p95 до 202,1 мс. E8.12 остаётся незавершённой.
+Эти результаты учитываются в P1 и последующих фазах, но полный пользовательский процесс принимается после поставки UI и интеграций.
 
 ## Accumulated Context
 
 ### Decisions
 
-Исходный план D0/E0–E9 и задачи E*.N сохраняются; повторное планирование не запускается.
-FR/NFR и критерии С1–С12 остаются в docs. Четыре согласованных уточнения W1–W4 сохранены.
+- Приоритет P1 → P2 → P3 → P4 → P5 → P6 согласован в CMDB-23. Фича — единица поставки; история и критерии приёмки — детализация. Все 32 FR, 9 NFR и С1–С13 сохранены.
+- Epic = группа фич, Feature = F-XX, Story = US-FXX-NN. Документация историй по [правилам](../docs/user-stories.md).
+- Технические ID E*.N сохраняются, выполненные работы переиспользуются. История обсуждения E2 — [архив](history/technical-phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md).
+- С13 утверждён: базовый проход в P1, полный после P2. Интеграции F-03/F-09/F-10 завершаются в P2/P3.
 
 ### Pending Todos
 
-- Следующий этап E3 по docs/plan.md. E2.1–E2.11 закреплены за CMDB-20; технические критерии выполнены. Публикация ветки и закрытие Jira требуют отдельного действия по правилам AGENTS.md.
-- При необходимости execute-phase адаптировать существующие строки в его формат, без изменения объёма и повторного проектирования.
+- [CMDB-23](https://jira.ilabudev.ru/browse/CMDB-23) In Progress — согласование продуктового roadmap.
+- [CMDB-25](https://jira.ilabudev.ru/browse/CMDB-25) Open — Epic «Информационные системы».
+- [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) In Progress — четыре истории F-01 и 24 критерия приёмки в отдельной ветке `CMDB-24-f01-user-stories` (коммит `ca1cd98`); файлы ещё отсутствуют в текущей ветке.
+- [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) In Progress — UX группы ИС. Требуется детализация остальных историй F-02–F-05 и UX управления ИС и правами. Для реализации использовать актуальные контракты API, критерии историй и существующие работы E-плана.
+- Подготовить исполняемые GSD PLAN.md по мере детализации выбранного объёма.
 
 ### Blockers/Concerns
 
-- docs/architecture.md и раздел «Текущее состояние» AGENTS.md отстают от CMDB-5; не считать их утверждение об отсутствии миграции актуальным статусом.
+- Технические источники AGENTS.md и architecture.md содержат историческое состояние каркаса; актуальный статус подтверждён CMDB-5 и CMDB-20.
 - Пять открытых вопросов требований сохраняются с действующими временными решениями.
-- strategy.md — черновик; DESIGN.md — alpha; HP-анализ не принят как замена дизайн-системы.
-- Jira на 2026-12-20: CMDB-16 In Progress, CMDB-5 Done, CMDB-17 In Progress, CMDB-18 To Do.
+- Наличие UX-макета или закрытой задачи Jira не подтверждает готовность продуктовой фичи.
+- Продуктовая спецификация F-01 в CMDB-24 пока в другой ветке. Для её использования при реализации нужен доступ к согласованным файлам этой ветки.
 
 ## Session Continuity
 
-Last session: 2026-12-21T05:09:54.956Z
-Stopped at: Phase 2: CMDB-20, E2.1–E2.11 реализованы и проверены; следующий E3
-Resume file: .planning/phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md
-
-Source branch: CMDB-20-e2-core
-Source commit: 4fd3e52 (main на старте CMDB-20)
+Last session: 2026-12-22
+Stopped at: P1 — детализация группы «Информационные системы».
+Resume file: .planning/ROADMAP.md, Phase 1; docs/user-stories.md.
+Source branch: CMDB-23-feature-roadmap
+Source commit: 1eee049867d32bc5b8fb6962f6bdeaad9431f106

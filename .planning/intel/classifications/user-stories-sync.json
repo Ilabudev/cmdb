@@ -1,0 +1,24 @@
+{
+  "source_path": "docs/user-stories.md",
+  "type": "SPEC",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "CMDB — правила организации пользовательских историй",
+  "summary": "Иерархия Epic/Feature/Story, структура файлов, стабильные идентификаторы, критерии приёмки и трассировка к Jira и требованиям.",
+  "scope": [
+    "спецификации",
+    "истории",
+    "критерии приёмки"
+  ],
+  "cross_refs": [
+    "features.md",
+    "requirements.md",
+    "scenarios.md",
+    "plan.md"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Согласованные материалы CMDB-23, включены в проекцию GSD 2026-12-22.",
+  "source_sha256": "e94be5b2f75f4966a17e282160048a8a8168b63efb4967028097d8320e2bd999",
+  "analyzed_at": "2026-12-22"
+}

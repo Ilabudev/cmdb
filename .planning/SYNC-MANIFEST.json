@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "synced_at": "2026-12-20",
-  "source_branch": "CMDB-16",
-  "source_commit": "c64b1462f7bb104adea3a62a307253a0898329e0",
+  "synced_at": "2026-12-22",
+  "source_branch": "CMDB-23-feature-roadmap",
+  "source_commit": "1eee049867d32bc5b8fb6962f6bdeaad9431f106",
   "direction": "docs -> .planning",
   "planning_completed_by_user": true,
-  "jira_source": "MCP jira_search, project = CMDB, 18 issues",
+  "jira_source": "MCP jira_search project = CMDB, 25 issues",
   "sources": [
     {
       "path": "AGENTS.md",
@@ -25,23 +25,31 @@
     },
     {
       "path": "docs/about.md",
-      "sha256": "48677822ae6792d72938ed13ba3b53e895a28dd99f2be81947fc9d9c91d3b092"
+      "sha256": "d22a0b68b3e846ee8b312334e93b69240ad7dbdde62ac1abe5be7fa8c4054634"
     },
     {
       "path": "docs/architecture.md",
       "sha256": "bf200b6e271cc24ce2785db5c8296bef02893b6b66859f9731ae135f594d9183"
     },
     {
+      "path": "docs/features.md",
+      "sha256": "20624d12b3af2fd683a305111bc3edd884a8803020b07ba9816561946c549264"
+    },
+    {
       "path": "docs/memory.md",
-      "sha256": "30a058d537812b9a94ac22a1300ad9e3895c8dafae5c5438ddfc23dcee1c532b"
+      "sha256": "fc98b791d79cd99f39a684cf3ac4ea542107c548b2795aaac96bf69270556bc2"
     },
     {
       "path": "docs/plan.md",
-      "sha256": "90057ad5e4d706759fed4de6f21cc72e884a4dd30bfd7a38dbf29eb81a6d3e6e"
+      "sha256": "d2625a027ab4928b009117f48b8a54dd4e4f8652712c0e8d708e6ad73fa00973"
+    },
+    {
+      "path": "docs/product.md",
+      "sha256": "b6c82e39fabc734a93c668049f300a55dc4670e696db98c8bea7a49c76c6b8f4"
     },
     {
       "path": "docs/progress.md",
-      "sha256": "9ad68ddd90079c86b511d76f452dce49f4af9ecedc3790ad8ee44d41ce9eb8eb"
+      "sha256": "3ea096772f3ab83dc95937ec702af08e963a7ea457a89dc4a8dfbad15b31dfde"
     },
     {
       "path": "docs/requirements.md",
@@ -49,11 +57,11 @@
     },
     {
       "path": "docs/roadmap.md",
-      "sha256": "b1b521b000d5646ec1f6c8c3ab5d5a83c2bde46f117a986c4a50f9cb6c8829c7"
+      "sha256": "9c184fda11d983acdc9914b87363f871e581a742f365778a903b22b62b648882"
     },
     {
       "path": "docs/scenarios.md",
-      "sha256": "7249617b9f0b8bc8a6807afbab007cbb7e3909f687b470f1e6507c589ce861ec"
+      "sha256": "e3d514cbe64b7263d90cfc73ab51c9fee3c0eab1b24a0802ee7512d91df2b0ac"
     },
     {
       "path": "docs/security-checklist.md",
@@ -64,8 +72,16 @@
       "sha256": "d803b0eb28d39c8df78c7448013eab28c192508b1f378282e8e4536b39fc5a72"
     },
     {
+      "path": "docs/user-stories.md",
+      "sha256": "e94be5b2f75f4966a17e282160048a8a8168b63efb4967028097d8320e2bd999"
+    },
+    {
       "path": "scripts/memory_tasks.json",
-      "sha256": "2130a00cb9eae43a42b8ea825d3150e888b556edfeb452f944ad3186493ea7d4"
+      "sha256": "581fa0c4485ee2cc8821b5079b73dd41f42b5f1b90872d0e30798a50acc516d2"
+    },
+    {
+      "path": "scripts/update_memory.py",
+      "sha256": "057fbda8e50246925c23ea77984e3d216702921ac67c791c43a0d3e71492fedb"
     }
   ],
   "jira": {
@@ -75,7 +91,7 @@
     },
     "CMDB-2": {
       "title": "Проработка требований для CMDB",
-      "status": "In Progress"
+      "status": "Done"
     },
     "CMDB-3": {
       "title": "Подключение к gitlab",
@@ -130,24 +146,61 @@
       "status": "Done"
     },
     "CMDB-16": {
-      "title": "Подключить GSD Core и согласовать существующую документацию проекта",
-      "status": "In Progress"
+      "title": "Подключить GSD Core и согласовать существующую документацию проекта, пройти этап discuss для фазы E2",
+      "status": "Done"
     },
     "CMDB-17": {
       "title": "Разработать дизайн-систему интерфейса CMDB",
-      "status": "In Progress"
+      "status": "Done"
     },
     "CMDB-18": {
       "title": "Разработать продуктовую стратегию CMDB",
-      "status": "To Do"
+      "status": "Done"
+    },
+    "CMDB-19": {
+      "title": "Подготовить продуктовое описание CMDB (product.md)",
+      "status": "Done"
+    },
+    "CMDB-20": {
+      "title": "E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI",
+      "status": "Done"
+    },
+    "CMDB-21": {
+      "title": "UX и макет интерфейса сетевых взаимодействий ИС (С10)",
+      "status": "Done"
+    },
+    "CMDB-22": {
+      "title": "UX и макеты раздела «Информационные системы» и навигации CMDB",
+      "status": "In Progress"
+    },
+    "CMDB-23": {
+      "title": "Актуализация продуктового roadmap на основе реестра фич",
+      "status": "In Progress"
+    },
+    "CMDB-24": {
+      "title": "Детализация пользовательских историй F-01 — Реестр ИС",
+      "status": "In Progress"
+    },
+    "CMDB-25": {
+      "title": "Информационные системы",
+      "status": "Open"
     }
   },
   "counts": {
     "FR": 32,
     "NFR": 9,
-    "source_tasks": 56,
-    "docs": 12
+    "scenarios": 13,
+    "features": 23,
+    "product_phases": 6,
+    "source_tasks": 65,
+    "docs": 15
   },
   "automatic_sync": false,
-  "discussion_context": ".planning/phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md"
+  "discussion_context": ".planning/history/technical-phases/02-e2-yadro-audit-prava-tipy-is-ci/02-CONTEXT.md",
+  "related_branch": {
+    "branch": "CMDB-24-f01-user-stories",
+    "commit": "ca1cd98",
+    "issue": "CMDB-24",
+    "included_in_source_snapshot": false
+  }
 }

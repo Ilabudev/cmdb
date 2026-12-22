@@ -43,7 +43,7 @@
 ## NFR-9
 - source: docs/requirements.md §6.
 - type: schema
-- content: Атомарная проверка ожидаемого timestamp updated_at CI и связи; конфликт сохраняет ввод для сравнения. Существующая модель E1 с version требует адаптации в E2. Сохранение без изменений не меняет updated_at.
+- content: Атомарная проверка ожидаемого timestamp updated_at CI и связи; конфликт сохраняет ввод для сравнения. Проверка CI реализована в E2; проверка связей входит в E3.5. Сохранение без изменений не меняет updated_at.
 
 ## Модель и стек
 - source: docs/requirements.md §4, §7; docs/architecture.md §2–§4.

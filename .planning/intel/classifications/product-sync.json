@@ -1,0 +1,23 @@
+{
+  "source_path": "docs/product.md",
+  "type": "PRD",
+  "confidence": "high",
+  "manifest_override": false,
+  "title": "CMDB — описание продукта",
+  "summary": "Описание пользователей, целей, предметной модели, фич MVP, сценариев С1–С13 и критериев успеха.",
+  "scope": [
+    "CMDB",
+    "продукт",
+    "MVP"
+  ],
+  "cross_refs": [
+    "requirements.md",
+    "scenarios.md",
+    "strategy.md"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Согласованные материалы CMDB-23, включены в проекцию GSD 2026-12-22.",
+  "source_sha256": "b6c82e39fabc734a93c668049f300a55dc4670e696db98c8bea7a49c76c6b8f4",
+  "analyzed_at": "2026-12-22"
+}
