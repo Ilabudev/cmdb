@@ -44,7 +44,7 @@ function formatDate(at: string) {
 
 function displayValue(value: unknown, field: string): string {
   if (value === undefined || value === null) return "—";
-  if (field === "status" && typeof value === "string") return STATUS_LABELS[value] ?? value;
+  if (field === "status" && typeof value === "string" && Object.hasOwn(STATUS_LABELS, value)) return STATUS_LABELS[value];
   if (typeof value === "boolean") return value ? "Да" : "Нет";
   if (typeof value === "string") return value || '""';
   if (typeof value === "object") return JSON.stringify(value, null, 2);
@@ -53,12 +53,12 @@ function displayValue(value: unknown, field: string): string {
 
 function changesOf(event: AuditEvent) {
   return Object.entries(event.changes ?? {}).flatMap(([field, change]) => {
-    if (field !== "attributes") return [{ field, label: FIELD_LABELS[field] ?? field, old: change.old, new: change.new }];
+    if (field !== "attributes") return [{ field, label: Object.hasOwn(FIELD_LABELS, field) ? FIELD_LABELS[field] : field, old: change.old, new: change.new }];
     const old = change.old && typeof change.old === "object" ? change.old as Record<string, unknown> : {};
     const next = change.new && typeof change.new === "object" ? change.new as Record<string, unknown> : {};
     return [...new Set([...Object.keys(old), ...Object.keys(next)])]
-      .filter(key => JSON.stringify(old[key]) !== JSON.stringify(next[key]))
-      .map(key => ({ field: key, label: key, old: old[key], new: next[key] }));
+      .map(key => ({ field: `attributes.${key}`, label: key, old: Object.hasOwn(old, key) ? old[key] : undefined, new: Object.hasOwn(next, key) ? next[key] : undefined }))
+      .filter(change => JSON.stringify(change.old) !== JSON.stringify(change.new));
   });
 }
 

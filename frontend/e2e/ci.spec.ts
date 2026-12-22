@@ -105,3 +105,35 @@ test("F-10: создание внутри ИС, конфликт NFR-9, удал
   await expect(page.getByText("CI восстановлен",{exact:true})).toBeVisible();
   await expect(page.getByRole("button",{name:"Редактировать"})).toBeVisible();
 });
+
+test("F-10: редактирование обязательного nullable-числа", async ({ page }) => {
+  await mock(page, "admin");
+  const type = { ...TYPES[1], attribute_schema: {
+    properties: { ip: { type: "string", title: "IP-адрес" }, capacity: { type: ["number", "null"], title: "Ёмкость" } },
+    required: ["ip", "capacity"],
+  } };
+  let item = { ...seed, attributes: { ...seed.attributes, capacity: 2 as number | null } };
+  await page.route("**/api/v1/ci-types", route => route.fulfill({ json: [TYPES[0], type] }));
+  await page.route("**/api/v1/ci-types/2", route => route.fulfill({ json: type }));
+  await page.route(`**/api/v1/cis/${ID}`, async route => {
+    if (route.request().method() === "PATCH") item = { ...item, ...route.request().postDataJSON() };
+    return route.fulfill({ json: item });
+  });
+  await page.goto(`/cis/${ID}`);
+  await page.getByRole("button", { name: "Редактировать" }).click();
+  const capacity = page.getByRole("textbox", { name: "Ёмкость", exact: true });
+  await expect(capacity).toHaveValue("2");
+  await capacity.fill("3.5");
+  const numeric = page.waitForRequest(request => request.method() === "PATCH");
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  expect((await numeric).postDataJSON().attributes.capacity).toBe(3.5);
+  await page.getByRole("button", { name: "Редактировать" }).click();
+  await page.getByRole("button", { name: "Задать NULL: Ёмкость" }).click();
+  const nullable = page.waitForRequest(request => request.method() === "PATCH");
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  expect((await nullable).postDataJSON().attributes.capacity).toBeNull();
+  await page.getByRole("button", { name: "Редактировать" }).click();
+  await expect(page.getByText("NULL (пустое значение)")).toBeVisible();
+  await page.getByRole("button", { name: "Ввести значение: Ёмкость" }).click();
+  await expect(capacity).toHaveValue("0");
+});

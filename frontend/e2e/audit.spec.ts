@@ -43,3 +43,19 @@ test("FR-17: выбор события, изменённые поля и фил�
   await page.getByRole("button", { name: "Сбросить" }).click();
   await expect(history.getByRole("radio")).toHaveCount(2);
 });
+
+test("FR-17: пользовательский атрибут status сохраняет исходное значение", async ({ page }) => {
+  await page.route("**/api/v1/audit?*", route => route.fulfill({ json: [{
+    ...events[0], changes: {
+      status: { old: "maintenance", new: "active" },
+      attributes: { old: { status: "active" }, new: { status: "__proto__" } },
+    },
+  }] }));
+  await page.goto("/audit");
+  const detail = page.locator(".audit-detail");
+  const standard = detail.getByRole("row").filter({ has: page.getByRole("cell", { name: "Статус", exact: true }) });
+  const custom = detail.getByRole("row").filter({ has: page.getByRole("cell", { name: "status", exact: true }) });
+  await expect(standard.getByRole("cell", { name: "Активна", exact: true })).toBeVisible();
+  await expect(custom.getByRole("cell", { name: "active", exact: true })).toBeVisible();
+  await expect(custom.getByRole("cell", { name: "__proto__", exact: true })).toBeVisible();
+});

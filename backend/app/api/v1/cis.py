@@ -44,6 +44,7 @@ from app.services.restoration import (
 router = APIRouter(prefix="/cis", tags=["cis"])
 
 _AUDITED = ("type_id", "name", "status", "itsm_key", "owner", "description", "tags", "attributes")
+_MEMBERSHIP_BATCH_SIZE = 1000
 
 
 def _snapshot(ci: CI) -> dict:
@@ -66,15 +67,18 @@ async def _ci_outputs(
     if not items:
         return []
     memberships: dict[uuid.UUID, set[uuid.UUID]] = {}
-    rows = await session.execute(
-        select(Relation.source_id, Relation.target_id).where(
-            Relation.source_id.in_([ci.id for ci in items]),
-            Relation.type_id == MEMBER_OF_ID,
-            Relation.deleted_at.is_not(None) if deleted else Relation.deleted_at.is_(None),
+    # FR-15: экспорт всей выборки может превысить лимит параметров asyncpg.
+    for offset in range(0, len(items), _MEMBERSHIP_BATCH_SIZE):
+        batch = items[offset : offset + _MEMBERSHIP_BATCH_SIZE]
+        rows = await session.execute(
+            select(Relation.source_id, Relation.target_id).where(
+                Relation.source_id.in_([ci.id for ci in batch]),
+                Relation.type_id == MEMBER_OF_ID,
+                Relation.deleted_at.is_not(None) if deleted else Relation.deleted_at.is_(None),
+            )
         )
-    )
-    for source, target in rows:
-        memberships.setdefault(source, set()).add(target)
+        for source, target in rows:
+            memberships.setdefault(source, set()).add(target)
     return [
         CIOut.model_validate(ci).model_copy(
             update={

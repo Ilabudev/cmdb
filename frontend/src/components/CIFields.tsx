@@ -4,7 +4,7 @@ import { useState } from "react";
 export const ciStatuses = { planned: "Запланирован", active: "Активен", maintenance: "Обслуживание", decommissioned: "Выведен из эксплуатации" };
 export type CIStatus = keyof typeof ciStatuses;
 export type SchemaField = {
-  title?: string; description?: string; type?: string; format?: string; enum?: unknown[];
+  title?: string; description?: string; type?: string | string[]; format?: string; enum?: unknown[];
   minimum?: number; maximum?: number; minLength?: number; maxLength?: number;
   properties?: Record<string, SchemaField>; required?: string[]; items?: SchemaField;
 };
@@ -27,6 +27,7 @@ const errorFor = (errors: Record<string, string>, path: string) => errors[path];
 
 function initialValue(schema: SchemaField): unknown {
   if (schema.enum) return schema.enum[0];
+  if (schema.type === "null" || (Array.isArray(schema.type) && schema.type.includes("null"))) return null;
   if (schema.type === "boolean") return false;
   if (schema.type === "number" || schema.type === "integer") return schema.minimum ?? 0;
   if (schema.type === "object") return {};
@@ -42,6 +43,27 @@ export function AttributeInput({ field, schema, required, value, onChange, error
   const error = errorFor(errors, path);
   const common = { label, description: schema.description, required, error };
   if (schema.enum) return <Select {...common} clearable={!required} value={value === undefined ? null : JSON.stringify(value)} data={schema.enum.map(item => ({ value: JSON.stringify(item), label: displayValue(item) }))} onChange={item => onChange(item === null ? undefined : JSON.parse(item))} />;
+  const types = Array.isArray(schema.type) ? schema.type : [schema.type];
+  if (types.includes("null")) {
+    const nonNullTypes = types.filter(type => type !== "null");
+    const valueType = Array.isArray(value) ? "array" : typeof value;
+    const type = nonNullTypes.find(item => item === valueType || (item === "integer" && typeof value === "number" && Number.isInteger(value))) ?? nonNullTypes[0];
+    const valueSchema = { ...schema, type };
+    return <fieldset className="ci-attribute-group">
+      <legend>{label}{required ? " *" : ""}</legend>
+      <Stack gap="xs">
+        {value === null ? <span>NULL (пустое значение)</span> : type &&
+          <AttributeInput field={field} schema={valueSchema} required={required} value={value} onChange={onChange} errors={errors} path={path} />}
+        {nonNullTypes.length > 1 && <Select label={`Тип значения: ${label}`} data={nonNullTypes.filter((item): item is string => item !== undefined)} value={type ?? null} onChange={item => item && onChange(initialValue({ ...schema, type: item }))} />}
+        <Group>
+          {value !== null && <Button type="button" variant="default" onClick={() => onChange(null)}>Задать NULL: {label}</Button>}
+          {value === null && type && <Button type="button" variant="default" onClick={() => onChange(initialValue(valueSchema))}>Ввести значение: {label}</Button>}
+          {!required && value !== undefined && <Button type="button" variant="subtle" onClick={() => onChange(undefined)}>Очистить {label}</Button>}
+        </Group>
+        {(value === null || !type) && error && <p role="alert">{error}</p>}
+      </Stack>
+    </fieldset>;
+  }
   if (schema.type === "boolean") return <Select {...common} clearable={!required} value={value === undefined ? null : String(value)} data={[{value:"true", label:"Да"},{value:"false", label:"Нет"}]} onChange={item => onChange(item === null ? undefined : item === "true")} />;
   if (schema.type === "number" || schema.type === "integer") return <NumberInput {...common} min={schema.minimum} max={schema.maximum} allowDecimal={schema.type === "number"} value={typeof value === "number" ? value : ""} onChange={item => onChange(item === "" ? undefined : Number(item))} />;
   if (schema.type === "object") {

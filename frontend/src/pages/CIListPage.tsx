@@ -19,9 +19,15 @@ async function loadSystems(editable = false): Promise<System[]> {
 }
 type Filter = { field: string; op: string; value: string; maximum: string; values?: string[] };
 const emptyFilter: Filter = {field:"", op:"eq", value:"", maximum:""};
+function filterType(schema?: SchemaField): string | undefined {
+  if (!Array.isArray(schema?.type)) return schema?.type;
+  const types = schema.type.filter(type => type !== "null");
+  return types.length === 1 ? types[0] : undefined;
+}
 function encodeFilter(filter: Filter, schema?: SchemaField) {
   const {field, op, value, maximum} = filter;
-  const scalar = (raw: string) => schema?.enum?.find(item => String(item) === raw) ?? (schema?.type === "number" || schema?.type === "integer" ? Number(raw) : schema?.type === "boolean" ? raw === "true" : raw);
+  const type = filterType(schema);
+  const scalar = (raw: string) => schema?.enum?.find(item => String(item) === raw) ?? (type === "number" || type === "integer" ? Number(raw) : type === "boolean" ? raw === "true" : raw);
   if (op === "is_set" || op === "is_not_set") return { field, op };
   if (op === "range") return {field, op, ...(value ? {minimum: scalar(value)} : {}), ...(maximum ? {maximum: scalar(maximum)} : {})};
   if (op === "in") return {field, op, values: (filter.values ?? []).map(scalar)};
@@ -72,10 +78,11 @@ export default function CIListPage() {
   const properties = Object.assign({}, ...typeData.filter(type => !types.length || types.includes(String(type.id))).map(type => type.attribute_schema.properties ?? {})) as Record<string, SchemaField>;
   const selectedType = typeData.find(type => String(type.id) === newType);
   const draftSchema = properties[draft.field];
+  const draftType = filterType(draftSchema);
   const operations = [{value:"eq",label:"Равно"},{value:"is_set",label:"Задано"},{value:"is_not_set",label:"Не задано"}];
   if (draftSchema?.enum) operations.push({value:"in",label:"Из списка"});
-  else if (["number","integer"].includes(draftSchema?.type ?? "") || ["date","date-time"].includes(draftSchema?.format ?? "")) operations.push({value:"range",label:"Диапазон"});
-  else if (draftSchema?.type === "string") operations.push({value:"contains",label:"Содержит"});
+  else if (["number","integer"].includes(draftType ?? "") || ["date","date-time"].includes(draftSchema?.format ?? "")) operations.push({value:"range",label:"Диапазон"});
+  else if (draftType === "string") operations.push({value:"contains",label:"Содержит"});
   const enumOptions = draftSchema?.enum?.map(item=>({value:String(item),label:displayValue(item)})) ?? [];
   const params = new URLSearchParams({sort_by:sort, sort_direction:direction, limit:String(limit), offset:String(offset), search_mode:mode, deleted:String(deleted)});
   if (search.trim()) params.set("q",search.trim());
@@ -134,10 +141,10 @@ export default function CIListPage() {
         <Select label="Атрибут" data={Object.keys(properties)} value={draft.field||null} onChange={v=>setDraft({...emptyFilter,field:v??""})} searchable/>
         <Select label="Условие" value={draft.op} data={operations} onChange={v=>v&&setDraft({...draft,op:v,value:"",maximum:"",values:[]})}/>
         {draft.op==="in" ? <MultiSelect label="Значения" data={enumOptions} value={draft.values??[]} onChange={values=>setDraft({...draft,values})}/> :
-          !draft.op.startsWith("is_") && (draftSchema?.enum || draftSchema?.type==="boolean" ?
-          <Select label="Значение" value={draft.value||null} data={draftSchema.enum?enumOptions:[{value:"true",label:"Да"},{value:"false",label:"Нет"}]} onChange={value=>setDraft({...draft,value:value??""})}/> :
-          <TextInput type={draftSchema?.format==="date"?"date":["integer","number"].includes(draftSchema?.type??"")?"number":"text"} label={draft.op==="range"?"От":"Значение"} value={draft.value} onChange={e=>setDraft({...draft,value:e.currentTarget.value})}/>)}
-        {draft.op==="range" && <TextInput type={draftSchema?.format==="date"?"date":["integer","number"].includes(draftSchema?.type??"")?"number":"text"} label="До" value={draft.maximum} onChange={e=>setDraft({...draft,maximum:e.currentTarget.value})}/>}
+          !draft.op.startsWith("is_") && (draftSchema?.enum || draftType==="boolean" ?
+          <Select label="Значение" value={draft.value||null} data={draftSchema?.enum?enumOptions:[{value:"true",label:"Да"},{value:"false",label:"Нет"}]} onChange={value=>setDraft({...draft,value:value??""})}/> :
+          <TextInput type={draftSchema?.format==="date"?"date":["integer","number"].includes(draftType??"")?"number":"text"} label={draft.op==="range"?"От":"Значение"} value={draft.value} onChange={e=>setDraft({...draft,value:e.currentTarget.value})}/>)}
+        {draft.op==="range" && <TextInput type={draftSchema?.format==="date"?"date":["integer","number"].includes(draftType??"")?"number":"text"} label="До" value={draft.maximum} onChange={e=>setDraft({...draft,maximum:e.currentTarget.value})}/>}
         <Button color="#395e66" disabled={!draft.field || (!draft.op.startsWith("is_")&&!draft.value&&!draft.maximum&&!draft.values?.length)} onClick={()=>{change(setFilters,[...filters,draft]);setDraft(emptyFilter);}}>Добавить фильтр</Button>
       </div>{filters.map((filter,i)=><Button key={i} variant="light" onClick={()=>change(setFilters,filters.filter((_,index)=>index!==i))}>{filter.field}: {filter.op} {filter.values?.join(", ") || filter.value} {filter.maximum} ×</Button>)}</details>
       <Group mt="md"><Button variant="default" onClick={reset}>Сбросить</Button><Button variant="default" loading={downloading==="csv"} disabled={downloading==="xlsx"} onClick={()=>download("csv")}>Экспорт CSV</Button><Button variant="default" loading={downloading==="xlsx"} disabled={downloading==="csv"} onClick={()=>download("xlsx")}>Экспорт XLSX</Button></Group>

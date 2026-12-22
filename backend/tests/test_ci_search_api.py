@@ -323,12 +323,13 @@ async def test_sorting_and_page_sizes(api_client, inventory, db):
     assert (await api_client.get("/api/v1/cis", params={"limit": 10})).status_code == 422
 
 
-async def test_deleted_ci_discovery_and_filtered_exports(api_client, inventory):
+async def test_deleted_ci_discovery_and_filtered_exports(api_client, inventory, monkeypatch):
     import csv
     import io
 
     from openpyxl import load_workbook
 
+    monkeypatch.setattr("app.api.v1.cis._MEMBERSHIP_BATCH_SIZE", 1)
     types, (first, second) = inventory
     a = await create_ci(api_client, types["server"], first, "export-a")
     b = await create_ci(api_client, types["server"], first, "export-b")
@@ -345,10 +346,12 @@ async def test_deleted_ci_discovery_and_filtered_exports(api_client, inventory):
     assert response.status_code == 200
     rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
     assert [row["id"] for row in rows] == [b, a]
+    assert [row["is_id"] for row in rows] == [first, first]
 
     response = await api_client.get("/api/v1/export/cis", params={**params, "format": "xlsx"})
     assert response.status_code == 200
     workbook = load_workbook(io.BytesIO(response.content), read_only=True)
     rows = list(workbook.active.values)
     assert [row[0] for row in rows[1:]] == [b, a]
+    assert [row[2] for row in rows[1:]] == [first, first]
     workbook.close()
