@@ -1,0 +1,43 @@
+.cmdb-shell { color: #182c2d; font-family: Inter, Arial, sans-serif; }
+.cmdb-shell .mantine-AppShell-main { background: #f5f8f7; }
+.cmdb-shell .mantine-AppShell-header, .cmdb-shell .mantine-AppShell-navbar { background: #fff; border-color: #a9bfba; }
+.cmdb-shell .mantine-NavLink-root[data-active] { background: #eaf2ef; color: #395e66; font-weight: 600; }
+.is-page { color: #182c2d; max-width: 1440px; margin: 0 auto; min-width: 0; }
+.is-page h1 { font-size: 32px; line-height: 1.25; font-weight: 650; margin: 8px 0; }
+.is-intro { color: #465e5d; margin: 0 0 24px; }
+.is-card { background: #fff; border: 1px solid #a9bfba; border-radius: 16px; overflow: hidden; }
+.is-filters { display: grid; grid-template-columns: minmax(180px, 1.6fr) repeat(3, minmax(130px, 1fr)) auto; gap: 12px; align-items: end; padding: 24px; }
+.is-filters .mantine-Input-input { min-height: 44px; border-color: #a9bfba; color: #182c2d; background: #fff; }
+.is-filters .mantine-InputWrapper-label { font-weight: 600; margin-bottom: 5px; }
+.is-filters .mantine-Checkbox-input:checked { background: #395e66; border-color: #395e66; }
+.is-own { grid-column: 1 / -1; display: flex; align-items: center; min-height: 44px; }
+.is-page .is-button { color: #395e66; border-color: #a9bfba; min-height: 44px; }
+.is-list-head { padding: 16px 24px; background: #f5f8f7; border-top: 1px solid #a9bfba; font-weight: 600; }
+.is-table-wrap { overflow: auto; }
+.is-table { width: 100%; min-width: 850px; border-collapse: collapse; text-align: left; font-size: 14px; line-height: 1.5; }
+.is-table th { background: #eaf2ef; font-weight: 600; }
+.is-table th, .is-table td { padding: 12px 16px; border-bottom: 1px solid #eaf2ef; vertical-align: middle; }
+.is-table th:first-child, .is-table td:first-child { padding-left: 24px; }
+.is-table th:last-child, .is-table td:last-child { padding-right: 24px; }
+.is-table th button { background: transparent; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.is-table tbody tr:hover { background: #f5f8f7; }
+.is-table a, .is-back { color: #395e66; font-weight: 600; text-underline-offset: 3px; }
+.is-code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.is-status { display: inline-flex; align-items: center; gap: 7px; color: #465e5d; }
+.is-status::before { content: ''; width: 8px; height: 8px; background: currentColor; border-radius: 50%; flex-shrink: 0; }
+.is-status-active { color: #176044; }
+.is-status-maintenance { color: #805500; }
+.is-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 24px; font-size: 14px; color: #465e5d; }
+.is-pagination { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.is-pagination button, .is-pagination select { font: inherit; min-height: 44px; min-width: 44px; background: white; border: 1px solid #a9bfba; border-radius: 4px; color: #182c2d; padding: 0 10px; }
+.is-pagination button { font-size: 22px; cursor: pointer; }
+.is-pagination button:disabled { opacity: .5; cursor: default; }
+.is-pagination label { display: flex; align-items: center; gap: 8px; }
+.is-message { color: #465e5d; margin: 0; padding: 48px 24px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid #eaf2ef; }
+.is-page :focus-visible { outline: 2px solid #395e66; outline-offset: 2px; }
+.is-detail { margin-top: 24px; }
+.is-detail [role=tablist] { padding: 0 24px; border-bottom: 1px solid #a9bfba; }
+.is-detail [role=tab] { min-height: 44px; padding: 0 12px; font: inherit; font-weight: 600; color: #395e66; background: #fff; border: 0; border-bottom: 3px solid #395e66; }
+.is-detail [role=tabpanel] { padding: 24px; color: #465e5d; }
+@media (max-width: 1150px) { .is-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { .cmdb-profile { display: none; } .is-page h1 { font-size: 28px; } .is-filters { grid-template-columns: minmax(0, 1fr); padding: 16px; } .is-list-head, .is-footer { padding: 16px; } }

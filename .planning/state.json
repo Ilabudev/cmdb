@@ -1,0 +1,48 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v0.2",
+  "phases": [
+    {
+      "number": "1",
+      "name": "P1 — ИС, CI, доступ, аудит и настройки типов",
+      "status": "pending"
+    },
+    {
+      "number": "01.1",
+      "name": "F-01 — Реестр ИС",
+      "status": "pending"
+    },
+    {
+      "number": "2",
+      "name": "P2 — Логические связи и сетевые взаимодействия",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "P3 — Граф и анализ влияния",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "P4 — Первичное наполнение и актуализация",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "P5 — Управление шаблонами и их применение",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "P6 — Интеграция и финальная приёмка MVP",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "$gsd-verify-work 01.1",
+    "label": "Пользовательская приёмка F-01",
+    "reason": "3/3 плана выполнены, проверка human_needed; требуется вторая контрольная точка"
+  },
+  "updated_at": "2026-12-22T13:31:41.320Z"
+}

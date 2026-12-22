@@ -98,5 +98,9 @@
   "CMDB-25": {
     "title": "Информационные системы",
     "status": "Open"
+  },
+  "CMDB-26": {
+    "title": "F-01 — Реестр ИС",
+    "status": "Ready for test"
   }
 }

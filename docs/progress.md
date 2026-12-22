@@ -9,6 +9,7 @@
 | Done | 20 |
 | In Progress | 3 |
 | Open | 1 |
+| Ready for test | 1 |
 | To Do | 1 |
 
 ## Готовность фич MVP
@@ -24,7 +25,7 @@
 |---|---|---|---|
 | P1 | F-23 — Вход и разграничение доступа | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
 | P1 | F-18 — Аудит изменений | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-01 — Реестр ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
+| P1 | F-01 — Реестр ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress), [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) (Ready for test) |
 | P1 | F-02 — Просмотр состава ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
 | P1 | F-03 — Просмотр карточки ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
 | P1 | F-04 — Управление ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
@@ -64,7 +65,7 @@
 | [CMDB-19](https://jira.ilabudev.ru/browse/CMDB-19) — Подготовить продуктовое описание CMDB (product.md) | — | Done | 2 |
 | [CMDB-21](https://jira.ilabudev.ru/browse/CMDB-21) — UX и макет интерфейса сетевых взаимодействий ИС (С10) | — | Done | 4 |
 | [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) — UX и макеты раздела «Информационные системы» и навигации CMDB | — | In Progress | 1 |
-| [CMDB-23](https://jira.ilabudev.ru/browse/CMDB-23) — Актуализация продуктового roadmap на основе реестра фич | — | In Progress | 1 |
+| [CMDB-23](https://jira.ilabudev.ru/browse/CMDB-23) — Актуализация продуктового roadmap на основе реестра фич | — | In Progress | 2 |
 
 ### E0. Основа (сделано)
 
@@ -90,6 +91,12 @@
 |---|---|---|---:|
 | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) — E2. Реализовать ядро CMDB: аудит, права, типы, ИС и CI | E2.1, E2.2, E2.3, E2.4, E2.5, E2.6, E2.7, E2.8, E2.9, E2.10, E2.11 | Done | 8 |
 
+### E8. Фронтенд
+
+| Jira | Пункты плана | Статус | Коммитов |
+|---|---|---|---:|
+| [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) — F-01 — Реестр ИС | E8.13 | Ready for test | 0 |
+
 ### E9. Эксплуатационные требования и приёмка
 
 | Jira | Пункты плана | Статус | Коммитов |
@@ -106,5 +113,5 @@
 | [CMDB-13](https://jira.ilabudev.ru/browse/CMDB-13) — Настроить интеграцию Codex с Claude-Mem | Done | 1 |
 | [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | Done | 2 |
 | [CMDB-15](https://jira.ilabudev.ru/browse/CMDB-15) — Добавить документацию архитектуры и чек-лист безопасности | Done | 2 |
-| [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) — Детализация пользовательских историй F-01 — Реестр ИС | In Progress | 0 |
+| [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) — Детализация пользовательских историй F-01 — Реестр ИС | In Progress | 1 |
 | [CMDB-25](https://jira.ilabudev.ru/browse/CMDB-25) — Информационные системы | Open | 0 |

@@ -117,6 +117,25 @@ class CIOut(ORM):
     updated_by: str
 
 
+ISKind = Literal["business", "infrastructure"]
+ISCriticality = Literal["mission_critical", "business_critical", "business_operational", "office"]
+ISSortField = Literal["code", "name", "kind", "criticality", "ci_count", "status"]
+
+
+class InformationSystemOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    kind: ISKind
+    criticality: ISCriticality
+    status: CIStatus
+    ci_count: int
+
+
+class InformationSystemPage(Page[InformationSystemOut]):
+    registry_total: int
+
+
 CISearchMode = Literal["name_description", "dns_name", "ip", "itsm_key"]
 CISortField = Literal["name", "type", "status", "updated_at"]
 SortDirection = Literal["asc", "desc"]

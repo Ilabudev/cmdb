@@ -10,7 +10,7 @@
 - Требования: FR-2, FR-20, FR-21, NFR-1, NFR-2; FR-18, FR-19 и FR-22 для правил доступа.
 - Сценарии: С13 (основной), С1, С10, С12 (выбор ИС в соответствующих процессах).
 - Технические работы: E2.6, E2.10, E8.13.
-- Jira: CMDB-20 (API), CMDB-22 (UX), [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) (спецификация историй).
+- Jira: CMDB-20 (API), CMDB-22 (UX), [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) (спецификация историй), [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) (реализация).
 - UX: [макет реестра ИС](../../../ux/information-systems.html).
 
 ## Истории
