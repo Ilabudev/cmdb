@@ -18,14 +18,15 @@
 
 | Готовность | Фич |
 |---|---:|
+| Готово | 1 |
 | Запланировано | 7 |
-| Частично | 16 |
+| Частично | 15 |
 
 | Этап | Фича | Готовность | Связанные работы Jira |
 |---|---|---|---|
 | P1 | F-23 — Вход и разграничение доступа | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
 | P1 | F-18 — Аудит изменений | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-01 — Реестр ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress), [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) (Ready for test) |
+| P1 | F-01 — Реестр ИС | Готово | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress), [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) (Ready for test) |
 | P1 | F-02 — Просмотр состава ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
 | P1 | F-03 — Просмотр карточки ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
 | P1 | F-04 — Управление ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
@@ -95,7 +96,7 @@
 
 | Jira | Пункты плана | Статус | Коммитов |
 |---|---|---|---:|
-| [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) — F-01 — Реестр ИС | E8.13 | Ready for test | 0 |
+| [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) — F-01 — Реестр ИС | E8.13 | Ready for test | 1 |
 
 ### E9. Эксплуатационные требования и приёмка
 

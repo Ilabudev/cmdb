@@ -29,6 +29,11 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 
 ## 2026-12-22
 
+### CMDB-26 — F-01 — Реестр ИС
+Статус: Ready for test
+
+- реализовать реестр информационных систем F-01
+
 ### CMDB-24 — Детализация пользовательских историй F-01 — Реестр ИС
 Статус: In Progress
 
@@ -233,9 +238,6 @@ git скриптом [scripts/update_memory.py](../scripts/update_memory.py); г
 - Initial commit
 
 ## Задачи без коммитов
-
-### CMDB-26 — F-01 — Реестр ИС
-Статус: Ready for test
 
 ### CMDB-25 — Информационные системы
 Статус: Open
