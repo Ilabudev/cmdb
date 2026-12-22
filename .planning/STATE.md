@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
 milestone: v0.2
-current_phase: "01.1"
-current_phase_name: F-01 — Реестр ИС
-status: complete
-stopped_at: "CMDB-26: F-01 принята пользователем"
+current_phase: "01"
+current_phase_name: P1 — ИС, CI, доступ, аудит и настройки типов
+status: human_needed
+stopped_at: "CMDB-27: согласование недостающих пользовательских историй и AC"
 last_updated: "2026-12-22"
 last_activity: 2026-12-22
-last_activity_desc: Автономная реализация F-01 завершена; автоматические проверки и UAT пройдены
+last_activity_desc: Реализация и техническая верификация P1 завершены; демонстрация и UAT ожидают согласования
 state_head: 3a143c8d89332215d02ae1ab8e5411a1a31b6ce5
 progress:
   total_phases: 7
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 8
+  completed_plans: 8
   percent: 14
 ---
 
@@ -24,14 +24,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-22)
 
 **Core value:** Проверяемая картина инфраструктуры, зависимостей и сетевых взаимодействий.
-**Current focus:** Phase 01.1 — F-01 «Реестр ИС» (P1), CMDB-26.
+**Current focus:** Phase 1 — остаток P1, CMDB-27.
 
 ## Current Position
 
-Phase: 01.1 (F-01 — Реестр ИС; внутри P1)
-Plan: 3/3 реализованы, см. отчёты SUMMARY и VERIFICATION.
-Status: Complete — обе контрольные точки пройдены.
-Last activity: 2026-12-22 — API/UI реализованы, тесты пройдены, p95 337,7 мс.
+Phase: 1 (P1; F-01 ранее принята в Phase 01.1)
+Plan: 5/5 по CMDB-27.
+Status: Реализация и предварительная техническая верификация завершены; 35 историй и 147 критериев остатка P1 предложены к согласованию, требуется сверка покрытия по AC перед завершением контрольных точек 3–4.
+Last activity: 2026-12-22 — 96 backend-тестов, 18 Playwright, сборка, Ruff, нагрузочные замеры и браузер с реальным API успешно.
 
 Progress: [░░░░░░░░░░] 0% (0 из 6 продуктовых фаз принято).
 
@@ -55,7 +55,7 @@ D0, E0 и E1 завершены; E2.1–E2.11 — CMDB-20 Done. С7, С8, С12 �
 - [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) In Progress — четыре истории F-01 и 24 критерия приёмки доступны в текущей ветке (коммит `266c0a2`).
 - [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) Ready for test — реализация F-01 в Phase 01.1 завершена, пользовательская приёмка пройдена.
 - [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) In Progress — UX группы ИС. Требуется детализация остальных историй F-02–F-05 и UX управления ИС и правами. Для реализации использовать актуальные контракты API, критерии историй и существующие работы E-плана.
-- Подготовить исполняемые GSD PLAN.md по мере детализации выбранного объёма.
+- [CMDB-27](https://jira.ilabudev.ru/browse/CMDB-27) In Progress — пять планов реализованы, ожидаются демонстрация и приёмка.
 
 ### Blockers/Concerns
 
@@ -67,8 +67,8 @@ D0, E0 и E1 завершены; E2.1–E2.11 — CMDB-20 Done. С7, С8, С12 �
 ## Session Continuity
 
 Last session: 2026-12-22
-Stopped at: Phase 01.1 — пользовательская приёмка пройдена.
-Resume file: .planning/phases/01.1-f-01-reestr-is/01.1-UAT.md.
-Следующий шаг — детализация следующей фичи P1.
-Source branch: CMDB-26-f01-registry
+Stopped at: Phase 1 — контрольная точка 3, демонстрация.
+Resume file: .planning/phases/01-p1/01-UAT.md.
+Следующий шаг — согласование US/AC, сверка покрытия и приёмка P1. [Трассировка](phases/01-p1/01-STORY-TRACE.md).
+Source branch: CMDB-27-p1
 Source commit: 3a143c8d89332215d02ae1ab8e5411a1a31b6ce5

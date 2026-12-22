@@ -7,7 +7,10 @@ const CLIENT_ID = "cmdb-ui";
 
 async function stubNetwork(page: Page) {
   await page.route(`${AUTHORITY}/**`, (route) => route.fulfill({ status: 404, body: "" }));
-  await page.route("**/api/v1/**", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/v1/**", route => route.fulfill({ json: [] }));
+  await page.route("**/api/v1/me", route => route.fulfill({ json: { username: "editor", role: "editor" } }));
+  await page.route("**/api/v1/cis?*", route => route.fulfill({ json: { items: [], total: 0, limit: 50, offset: 0 } }));
+  await page.route("**/api/v1/information-systems?*", route => route.fulfill({ json: { items: [], total: 0, registry_total: 0, limit: 50, offset: 0 } }));
 }
 
 async function loginAs(page: Page, username: string) {

@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
@@ -56,10 +56,16 @@ class TypeChangeConflict(BaseModel):
     fields: dict[str, str]
 
 
+class TypeChangeRemovedValue(BaseModel):
+    field: str
+    value: Any
+
+
 class TypeChangeRemoval(BaseModel):
     id: str
     name: str | None = None
     fields: list[str]
+    values: list[TypeChangeRemovedValue] = Field(default_factory=list)
 
 
 class TypeChangeReport(BaseModel):

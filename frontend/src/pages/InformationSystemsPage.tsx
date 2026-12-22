@@ -1,9 +1,11 @@
-import { Button, Checkbox, Loader, MultiSelect, TextInput } from "@mantine/core";
-import { useQuery } from "@tanstack/react-query";
+import { Button, Checkbox, Loader, Modal, MultiSelect, TextInput, Group } from "@mantine/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAuth } from "react-oidc-context";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
+import { useRole } from "../auth/roles";
+import InformationSystemForm, { type SystemType } from "../components/InformationSystemForm";
 
 const kinds = { business: "Прикладная", infrastructure: "Служебная" };
 const criticalities = {
@@ -37,6 +39,12 @@ const options = (labels: Record<string, string>) => Object.entries(labels).map((
 
 export default function InformationSystemsPage() {
   const auth = useAuth();
+  const role = useRole();
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
+  const types = useQuery({ queryKey: ["ci-types", auth.user?.profile.sub], queryFn: ({ signal }) => api<SystemType[]>("/ci-types", { signal }), enabled: creating && role === "admin", retry: false });
+  const systemType = types.data?.find(type => type.code === "information_system");
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<string[]>([]);
   const [criticality, setCriticality] = useState<string[]>([]);
@@ -70,7 +78,10 @@ export default function InformationSystemsPage() {
 
   return (
     <div className="is-page">
-      <h1>Информационные системы</h1>
+      <Group justify="space-between"><h1>Информационные системы</h1>{role === "admin" && <Button color="#395e66" onClick={() => setCreating(true)}>Создать ИС</Button>}</Group>
+      <Modal opened={creating && role === "admin"} onClose={() => setCreating(false)} title="Создание ИС" size="lg" closeOnClickOutside={false}>
+        {types.isPending ? <Loader /> : types.isError || !systemType ? <p role="alert">Не удалось загрузить тип ИС. <Button onClick={() => types.refetch()}>Повторить</Button></p> : <InformationSystemForm type={systemType} onCancel={() => setCreating(false)} onSaved={system => { setCreating(false); void client.invalidateQueries(); navigate(`/information-systems/${system.id}`); }} />}
+      </Modal>
       <p className="is-intro">Реестр прикладных и служебных информационных систем</p>
       <section className="is-card" aria-label="Реестр информационных систем">
         <div className="is-filters">

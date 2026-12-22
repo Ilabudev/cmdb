@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  path_filters:
+    # Служебные материалы GSD, макеты и автоматически сгенерированные отчёты.
+    - "!.planning/**"
+    - "!docs/ux/**"
+    - "!docs/memory.md"
+    - "!docs/progress.md"
+    - "!docs/roadmap.md"
+  auto_review:
+    enabled: true

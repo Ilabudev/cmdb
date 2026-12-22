@@ -8,7 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CI, CIType, Relation
-from app.schemas import TypeChangeConflict, TypeChangeRemoval, TypeChangeReport
+from app.schemas import (
+    TypeChangeConflict,
+    TypeChangeRemoval,
+    TypeChangeRemovedValue,
+    TypeChangeReport,
+)
 from app.services import audit
 from app.services.attributes import (
     AttributeValidationError,
@@ -24,6 +29,25 @@ class AttributeRemoval:
     fields: list[str]
 
 
+def removed_values(
+    original: object, pruned: object, path: str = ""
+) -> list[TypeChangeRemovedValue]:
+    """Извлекает исходные удаляемые значения, включая вложенные поля и ключи с точками."""
+    result = []
+    if isinstance(original, dict) and isinstance(pruned, dict):
+        for key, value in original.items():
+            field_path = f"{path}.{key}" if path else key
+            if key not in pruned:
+                result.append(TypeChangeRemovedValue(field=field_path, value=value))
+            else:
+                result.extend(removed_values(value, pruned[key], field_path))
+    elif isinstance(original, list) and isinstance(pruned, list):
+        for index, (value, remaining) in enumerate(zip(original, pruned, strict=True)):
+            field_path = f"{path}.{index}" if path else str(index)
+            result.extend(removed_values(value, remaining, field_path))
+    return sorted(result, key=lambda item: item.field)
+
+
 @dataclass
 class SchemaChangePlan:
     entity: str
@@ -35,7 +59,10 @@ class SchemaChangePlan:
         updates = sorted(self.updates, key=lambda item: str(item.record.id))
         removals = [
             TypeChangeRemoval(
-                id=str(item.record.id), name=getattr(item.record, "name", None), fields=item.fields
+                id=str(item.record.id),
+                name=getattr(item.record, "name", None),
+                fields=item.fields,
+                values=removed_values(item.record.attributes, item.attributes),
             )
             for item in updates
         ]

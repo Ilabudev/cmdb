@@ -1,0 +1,28 @@
+.audit-trail { color: #182c2d; min-width: 0; }
+.audit-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
+.audit-filters label { min-width: 150px; flex: 1 1 150px; display: grid; gap: 5px; font-weight: 600; }
+.audit-filters label:has(input[type=datetime-local]) { min-width: 196px; }
+.audit-trail input, .audit-trail select, .audit-trail button { font: inherit; min-height: 44px; color: inherit; border: 1px solid #a9bfba; border-radius: 5px; background: #fff; padding: 8px 12px; }
+.audit-trail input:not([type=radio]), .audit-trail select { width: 100%; min-width: 0; }
+.audit-trail button { cursor: pointer; color: #395e66; font-weight: 600; }
+.audit-trail button:disabled { opacity: .5; cursor: default; }
+.audit-trail button.audit-primary { background: #395e66; color: #fff; border-color: #395e66; }
+.audit-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.audit-scroll { overflow: auto; }
+.audit-trail table { border-collapse: collapse; width: 100%; text-align: left; min-width: 700px; }
+.audit-trail th, .audit-trail td { padding: 12px; border-bottom: 1px solid #eaf2ef; overflow-wrap: anywhere; white-space: pre-wrap; }
+.audit-trail th { background: #eaf2ef; }
+.audit-trail table[aria-label] tbody tr { cursor: pointer; }
+.audit-trail table[aria-label] tbody tr:hover { background: #f5f8f7; }
+.audit-trail table[aria-label] tr.audit-selected { background: #d9eee5; box-shadow: inset 4px 0 #395e66; }
+.audit-trail input[type=radio] { width: 20px; height: 20px; min-height: 20px; accent-color: #395e66; cursor: pointer; }
+.audit-trail a { color: #395e66; text-underline-offset: 3px; }
+.audit-detail { border: 1px solid #a9bfba; border-radius: 12px; padding: 20px; margin-top: 20px; }
+.audit-detail h3 { margin: 0 0 6px; }
+.audit-detail > p { color: #465e5d; overflow-wrap: anywhere; }
+.audit-detail table { min-width: 400px; table-layout: fixed; }
+.audit-paging { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; color: #465e5d; }
+.audit-message { padding: 24px; color: #465e5d; text-align: center; }
+.audit-error { width: 100%; color: #a12727; margin: 0; }
+.audit-trail :focus-visible { outline: 2px solid #395e66; outline-offset: 2px; }
+@media (max-width: 600px) { .audit-filters label, .audit-filters label:has(input[type=datetime-local]) { flex-basis: 100%; } .audit-detail { padding: 12px; } }

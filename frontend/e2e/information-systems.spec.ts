@@ -10,6 +10,10 @@ const systems = [
 
 async function login(page: Page) {
   await page.route(`${AUTHORITY}/**`, route => route.fulfill({ status: 404, body: "" }));
+  await page.route("**/api/v1/me", route => route.fulfill({ json: { username: "editor", role: "editor" } }));
+  await page.route("**/api/v1/ci-types", route => route.fulfill({ json: [{ id: 1, code: "information_system", name: "Информационная система", attribute_schema: {} }] }));
+  await page.route("**/api/v1/cis?*", route => route.fulfill({ json: { items: [], total: 0, limit: 50, offset: 0 } }));
+  await page.route("**/api/v1/cis/*/editors", route => route.fulfill({ json: [] }));
   const user = {
     access_token: "test-token", token_type: "Bearer", scope: "openid profile",
     profile: { sub: "editor", preferred_username: "editor" }, expires_at: Math.floor(Date.now() / 1000) + 3600,

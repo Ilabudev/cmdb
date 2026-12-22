@@ -7,6 +7,7 @@ import asyncio
 import math
 from time import perf_counter
 
+import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -76,7 +77,8 @@ async def populate(engine):
         await conn.execute(text("ANALYZE relations"))
 
 
-async def test_registry_p95_at_target_volume(database_url):
+@pytest.mark.parametrize("registry", ["information-systems", "cis"])
+async def test_registry_p95_at_target_volume(database_url, registry):
     engine = create_async_engine(database_url, pool_size=USERS, max_overflow=0)
     try:
         await populate(engine)
@@ -100,9 +102,8 @@ async def test_registry_p95_at_target_volume(database_url):
 
             async def request(index):
                 started = perf_counter()
-                response = await client.get(
-                    "/api/v1/information-systems",
-                    params={
+                if registry == "information-systems":
+                    params = {
                         "q": "LOAD",
                         "kind": "business" if index % 2 == 0 else "infrastructure",
                         "criticality": "business_critical",
@@ -110,14 +111,26 @@ async def test_registry_p95_at_target_volume(database_url):
                         "sort_by": "ci_count" if index % 2 == 0 else "name",
                         "sort_direction": "desc",
                         "limit": 50,
-                    },
-                )
+                    }
+                else:
+                    params = {
+                        "q": "Load member",
+                        "status": "active",
+                        "sort_by": "type" if index % 2 == 0 else "name",
+                        "sort_direction": "desc",
+                        "limit": 50,
+                    }
+                response = await client.get(f"/api/v1/{registry}", params=params)
                 elapsed = (perf_counter() - started) * 1000
                 assert response.status_code == 200, response.text
                 payload = response.json()
-                assert payload["total"] == SYSTEMS // 2
                 assert len(payload["items"]) == 50
-                assert all(item["ci_count"] == MEMBERS // SYSTEMS for item in payload["items"])
+                if registry == "information-systems":
+                    assert payload["total"] == SYSTEMS // 2
+                    assert all(item["ci_count"] == MEMBERS // SYSTEMS for item in payload["items"])
+                else:
+                    assert payload["total"] == MEMBERS
+                    assert all(item["is_id"] for item in payload["items"])
                 return elapsed
 
             # Заполняем пул соединений и прогреваем SQL перед измерением.
@@ -130,7 +143,7 @@ async def test_registry_p95_at_target_volume(database_url):
         measurements = sorted(value for batch in batches for value in batch)
         p95 = measurements[math.ceil(len(measurements) * 0.95) - 1]
         print(
-            f"NFR-1/2: {sizes[0]} CI, {sizes[1]} relations, {USERS} concurrent users, "
+            f"NFR-1/2 {registry}: {sizes[0]} CI, {sizes[1]} relations, {USERS} concurrent users, "
             f"{len(measurements)} requests; p95={p95:.1f} ms"
         )
         assert p95 < 500
