@@ -60,22 +60,29 @@ async def _get_alive(session: AsyncSession, ci_id: uuid.UUID, *, lock: bool = Fa
     return ci
 
 
-async def _ci_outputs(session: AsyncSession, items: Sequence[CI]) -> list[CIOut]:
+async def _ci_outputs(
+    session: AsyncSession, items: Sequence[CI], *, deleted: bool = False
+) -> list[CIOut]:
     if not items:
         return []
-    memberships = dict(
-        (
-            await session.execute(
-                select(Relation.source_id, Relation.target_id).where(
-                    Relation.source_id.in_([ci.id for ci in items]),
-                    Relation.type_id == MEMBER_OF_ID,
-                    Relation.deleted_at.is_(None),
-                )
-            )
-        ).all()
+    memberships: dict[uuid.UUID, set[uuid.UUID]] = {}
+    rows = await session.execute(
+        select(Relation.source_id, Relation.target_id).where(
+            Relation.source_id.in_([ci.id for ci in items]),
+            Relation.type_id == MEMBER_OF_ID,
+            Relation.deleted_at.is_not(None) if deleted else Relation.deleted_at.is_(None),
+        )
     )
+    for source, target in rows:
+        memberships.setdefault(source, set()).add(target)
     return [
-        CIOut.model_validate(ci).model_copy(update={"is_id": memberships.get(ci.id)})
+        CIOut.model_validate(ci).model_copy(
+            update={
+                "is_id": next(iter(memberships[ci.id]))
+                if len(memberships.get(ci.id, ())) == 1
+                else None
+            }
+        )
         for ci in items
     ]
 
@@ -161,6 +168,60 @@ async def _validate_ci_patch(
             await _validate_system_code(session, ci.type_id, attributes.get("code"), ci.id)
 
 
+def ci_selection(
+    *,
+    type_id: list[int] | None = None,
+    status_: list[CIStatus] | None = None,
+    is_id: list[uuid.UUID] | None = None,
+    owner: list[str] | None = None,
+    tag: list[str] | None = None,
+    q: str | None = None,
+    search_mode: CISearchMode = "name_description",
+    name: str | None = None,
+    ip: str | None = None,
+    itsm_key: str | None = None,
+    attribute_filters: str | None = None,
+    sort_by: CISortField = "name",
+    sort_direction: SortDirection = "asc",
+    deleted: bool = False,
+):
+    """FR-2, FR-15: одна выборка для реестра и экспорта."""
+    stmt = select(CI).join(CIType, CIType.id == CI.type_id)
+    stmt = stmt.where(CI.deleted_at.is_not(None) if deleted else CI.deleted_at.is_(None))
+    if type_id:
+        stmt = stmt.where(CI.type_id.in_(type_id))
+    if status_:
+        stmt = stmt.where(CI.status.in_(status_))
+    if is_id:
+        members = select(Relation.source_id).where(
+            Relation.type_id == MEMBER_OF_ID,
+            Relation.target_id.in_(is_id),
+            Relation.deleted_at.is_not(None) if deleted else Relation.deleted_at.is_(None),
+        )
+        stmt = stmt.where(CI.id.in_(members))
+    if owner:
+        stmt = stmt.where(CI.owner.in_(owner))
+    if tag:
+        stmt = stmt.where(CI.tags.overlap(tag))
+    if q:
+        stmt = stmt.where(search_condition(q, search_mode))
+    if name is not None:
+        stmt = stmt.where(exact_name(name))
+    if ip is not None:
+        stmt = stmt.where(exact_ip(ip))
+    if itsm_key is not None:
+        stmt = stmt.where(CI.itsm_key == itsm_key)
+    stmt = stmt.where(*attribute_conditions(attribute_filters))
+    sort_column = {
+        "name": func.lower(CI.name),
+        "type": func.lower(CIType.name),
+        "status": CI.status,
+        "updated_at": CI.updated_at,
+    }[sort_by]
+    order = sort_column.desc() if sort_direction == "desc" else sort_column.asc()
+    return stmt.order_by(order, CI.id)
+
+
 @router.get("", response_model=Page[CIOut])
 async def list_cis(
     session: Annotated[AsyncSession, Depends(get_session)],
@@ -183,48 +244,36 @@ async def list_cis(
     sort_direction: SortDirection = "asc",
     limit: Annotated[int, Query(description="Размер страницы: 25, 50 или 100")] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    deleted: bool = False,
 ):
     """FR-2: И между полями, ИЛИ между выбранными значениями одного поля."""
     if limit not in {25, 50, 100}:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, {"limit": "Допустимы 25, 50 или 100"}
         )
-    stmt = select(CI).join(CIType, CIType.id == CI.type_id).where(CI.deleted_at.is_(None))
-    if type_id:
-        stmt = stmt.where(CI.type_id.in_(type_id))
-    if status_:
-        stmt = stmt.where(CI.status.in_(status_))
-    if is_id:
-        members = select(Relation.source_id).where(
-            Relation.type_id == MEMBER_OF_ID,
-            Relation.target_id.in_(is_id),
-            Relation.deleted_at.is_(None),
-        )
-        stmt = stmt.where(CI.id.in_(members))
-    if owner:
-        stmt = stmt.where(CI.owner.in_(owner))
-    if tag:
-        stmt = stmt.where(CI.tags.overlap(tag))
-    if q:
-        stmt = stmt.where(search_condition(q, search_mode))
-    if name is not None:
-        stmt = stmt.where(exact_name(name))
-    if ip is not None:
-        stmt = stmt.where(exact_ip(ip))
-    if itsm_key is not None:
-        stmt = stmt.where(CI.itsm_key == itsm_key)
-    stmt = stmt.where(*attribute_conditions(attribute_filters))
-    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
-    sort_column = {
-        "name": func.lower(CI.name),
-        "type": func.lower(CIType.name),
-        "status": CI.status,
-        "updated_at": CI.updated_at,
-    }[sort_by]
-    order = sort_column.desc() if sort_direction == "desc" else sort_column.asc()
-    items = (await session.scalars(stmt.order_by(order, CI.id).limit(limit).offset(offset))).all()
+    stmt = ci_selection(
+        type_id=type_id,
+        status_=status_,
+        is_id=is_id,
+        owner=owner,
+        tag=tag,
+        q=q,
+        search_mode=search_mode,
+        name=name,
+        ip=ip,
+        itsm_key=itsm_key,
+        attribute_filters=attribute_filters,
+        sort_by=sort_by,
+        sort_direction=sort_direction,
+        deleted=deleted,
+    )
+    total = await session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
+    items = (await session.scalars(stmt.limit(limit).offset(offset))).all()
     return Page(
-        items=await _ci_outputs(session, items), total=total or 0, limit=limit, offset=offset
+        items=await _ci_outputs(session, items, deleted=deleted),
+        total=total or 0,
+        limit=limit,
+        offset=offset,
     )
 
 

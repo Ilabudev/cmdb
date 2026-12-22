@@ -7,7 +7,7 @@
 | Статус | Задач |
 |---|---:|
 | Done | 21 |
-| In Progress | 3 |
+| In Progress | 4 |
 | Open | 1 |
 | To Do | 1 |
 
@@ -23,18 +23,18 @@
 
 | Этап | Фича | Готовность | Связанные работы Jira |
 |---|---|---|---|
-| P1 | F-23 — Вход и разграничение доступа | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-18 — Аудит изменений | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-23 — [Вход и разграничение доступа](features/access-security/F-23/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-18 — [Аудит изменений](features/audit/F-18/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
 | P1 | F-01 — Реестр ИС | Готово | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress), [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) (Done) |
-| P1 | F-02 — Просмотр состава ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
-| P1 | F-03 — Просмотр карточки ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
-| P1 | F-04 — Управление ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-05 — Управление правами ИС | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-08 — Реестр и поиск CI | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-09 — Карточка CI | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-10 — Управление CI и жизненным циклом | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-19 — Управление типами CI | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
-| P1 | F-20 — Управление типами связей | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-02 — [Просмотр состава ИС](features/information-systems/F-02/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
+| P1 | F-03 — [Просмотр карточки ИС](features/information-systems/F-03/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done), [CMDB-22](https://jira.ilabudev.ru/browse/CMDB-22) (In Progress) |
+| P1 | F-04 — [Управление ИС](features/information-systems/F-04/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-05 — [Управление правами ИС](features/information-systems/F-05/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-08 — [Реестр и поиск CI](features/configuration-items/F-08/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-09 — [Карточка CI](features/configuration-items/F-09/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-10 — [Управление CI и жизненным циклом](features/configuration-items/F-10/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-19 — [Управление типами CI](features/administration/F-19/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
+| P1 | F-20 — [Управление типами связей](features/administration/F-20/README.md) | Частично | [CMDB-20](https://jira.ilabudev.ru/browse/CMDB-20) (Done) |
 | P2 | F-11 — Управление логическими связями | Частично | — |
 | P2 | F-07 — Управление сетевыми правилами | Частично | — |
 | P2 | F-06 — Перечень сетевых взаимодействий ИС | Запланировано | [CMDB-21](https://jira.ilabudev.ru/browse/CMDB-21) (Done) |
@@ -95,7 +95,7 @@
 
 | Jira | Пункты плана | Статус | Коммитов |
 |---|---|---|---:|
-| [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) — F-01 — Реестр ИС | E8.13 | Done | 2 |
+| [CMDB-26](https://jira.ilabudev.ru/browse/CMDB-26) — F-01 — Реестр ИС | E8.13 | Done | 3 |
 
 ### E9. Эксплуатационные требования и приёмка
 
@@ -114,4 +114,5 @@
 | [CMDB-14](https://jira.ilabudev.ru/browse/CMDB-14) — Добавить журналы roadmap и progress для проекта | Done | 2 |
 | [CMDB-15](https://jira.ilabudev.ru/browse/CMDB-15) — Добавить документацию архитектуры и чек-лист безопасности | Done | 2 |
 | [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) — Детализация пользовательских историй F-01 — Реестр ИС | In Progress | 1 |
-| [CMDB-25](https://jira.ilabudev.ru/browse/CMDB-25) — Информационные системы | Open | 0 |
+| [CMDB-25](https://jira.ilabudev.ru/browse/CMDB-25) — ИС, CI, доступ, аудит и настройки типов | Open | 0 |
+| [CMDB-27](https://jira.ilabudev.ru/browse/CMDB-27) — P1 — завершение ИС, CI, доступа, аудита и настроек типов | In Progress | 0 |

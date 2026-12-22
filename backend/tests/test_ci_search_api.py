@@ -321,3 +321,34 @@ async def test_sorting_and_page_sizes(api_client, inventory, db):
     values = [names[item["type_id"]] for item in result["items"]]
     assert values == sorted(values)
     assert (await api_client.get("/api/v1/cis", params={"limit": 10})).status_code == 422
+
+
+async def test_deleted_ci_discovery_and_filtered_exports(api_client, inventory):
+    import csv
+    import io
+
+    from openpyxl import load_workbook
+
+    types, (first, second) = inventory
+    a = await create_ci(api_client, types["server"], first, "export-a")
+    b = await create_ci(api_client, types["server"], first, "export-b")
+    await create_ci(api_client, types["server"], second, "export-other")
+    removed = await create_ci(api_client, types["server"], first, "export-removed")
+    assert (await api_client.delete(f"/api/v1/cis/{removed}")).status_code == 204
+
+    assert await ids(api_client, is_id=first, q="export") == {a, b}
+    archive = await list_page(api_client, is_id=first, deleted="true", q="export")
+    assert [item["id"] for item in archive["items"]] == [removed]
+    assert archive["items"][0]["is_id"] == first
+    params = {"is_id": first, "q": "export", "sort_direction": "desc"}
+    response = await api_client.get("/api/v1/export/cis", params={**params, "format": "csv"})
+    assert response.status_code == 200
+    rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
+    assert [row["id"] for row in rows] == [b, a]
+
+    response = await api_client.get("/api/v1/export/cis", params={**params, "format": "xlsx"})
+    assert response.status_code == 200
+    workbook = load_workbook(io.BytesIO(response.content), read_only=True)
+    rows = list(workbook.active.values)
+    assert [row[0] for row in rows[1:]] == [b, a]
+    workbook.close()

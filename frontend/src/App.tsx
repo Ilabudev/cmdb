@@ -1,4 +1,4 @@
-import { AppShell, Burger, Button, Center, Group, Loader, NavLink, Title } from "@mantine/core";
+import { AppShell, Burger, Button, Center, Group, Loader, NavLink, Stack, Text, Title } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useAuth } from "react-oidc-context";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -11,6 +11,8 @@ import TypesPage from "./pages/TypesPage";
 import InformationSystemsPage from "./pages/InformationSystemsPage";
 import InformationSystemDetailPage from "./pages/InformationSystemDetailPage";
 import "./pages/information-systems.css";
+import { useCurrentUser } from "./auth/roles";
+import { ApiError } from "./api/client";
 
 const NAV = [
   { to: "/information-systems", label: "Информационные системы" },
@@ -22,6 +24,8 @@ const NAV = [
 
 export default function App() {
   const auth = useAuth();
+  const account = useCurrentUser();
+  const role = account.data?.role;
   const { pathname } = useLocation();
   const [opened, { toggle, close }] = useDisclosure();
 
@@ -35,9 +39,13 @@ export default function App() {
   if (!auth.isAuthenticated) {
     return (
       <Center h="100vh">
-        <Button onClick={() => auth.signinRedirect()}>Войти через SSO</Button>
+        <Stack align="center">{auth.error && <Text role="alert">Не удалось выполнить вход. Попробуйте ещё раз.</Text>}<Button onClick={() => auth.signinRedirect()}>Войти через SSO</Button></Stack>
       </Center>
     );
+  }
+
+  if (account.error instanceof ApiError && [401, 403].includes(account.error.status)) {
+    return <Center h="100vh"><Stack align="center"><Text role="alert">{account.error.status === 401 ? "Сессия истекла. Войдите повторно." : "Для доступа к CMDB необходима роль пользователя."}</Text><Button onClick={() => auth.signinRedirect()}>Войти через SSO</Button><Button variant="subtle" onClick={() => auth.signoutRedirect()}>Выйти</Button></Stack></Center>;
   }
 
   return (
@@ -49,7 +57,8 @@ export default function App() {
             <Title order={3}>CMDB</Title>
           </Group>
           <Group>
-            <span className="cmdb-profile">{auth.user?.profile.preferred_username}</span>
+            <span className="cmdb-profile">{account.data?.username ?? auth.user?.profile.preferred_username}</span>
+            <span className="cmdb-profile" role="status">{role ? ({ admin: "Администратор", editor: "Редактор", viewer: "Читатель" })[role] : account.isPending ? "Загрузка роли…" : <Button variant="subtle" size="xs" onClick={() => account.refetch()}>Обновить роль</Button>}</span>
             <Button variant="subtle" onClick={() => auth.signoutRedirect()}>
               Выйти
             </Button>
@@ -57,7 +66,7 @@ export default function App() {
         </Group>
       </AppShell.Header>
       <AppShell.Navbar p="xs" id="cmdb-nav" aria-label="Основная навигация">
-        {NAV.map((n) => (
+        {NAV.filter(n => n.to !== "/admin/types" || role === "admin").map((n) => (
           <NavLink key={n.to} component={Link} to={n.to} label={n.label} active={pathname.startsWith(n.to)} aria-current={pathname.startsWith(n.to) ? "page" : undefined} onClick={close} />
         ))}
       </AppShell.Navbar>

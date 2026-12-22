@@ -96,11 +96,15 @@
     "status": "In Progress"
   },
   "CMDB-25": {
-    "title": "Информационные системы",
+    "title": "ИС, CI, доступ, аудит и настройки типов",
     "status": "Open"
   },
   "CMDB-26": {
     "title": "F-01 — Реестр ИС",
     "status": "Done"
+  },
+  "CMDB-27": {
+    "title": "P1 — завершение ИС, CI, доступа, аудита и настроек типов",
+    "status": "In Progress"
   }
 }

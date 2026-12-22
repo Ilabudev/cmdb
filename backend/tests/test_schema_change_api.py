@@ -9,6 +9,25 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.security import Role
 from app.models import AuditEvent, CIType, RelationType
+from app.services.schema_changes import removed_values
+
+
+def test_removed_values_preserve_json_values_and_nested_paths():
+    original = {
+        "a": None,
+        "b": False,
+        "c": 0,
+        "nested": [{"legacy.field": [1, {"value": True}], "unchanged": "text"}],
+        "object": {"value": False},
+    }
+    pruned = {"nested": [{"unchanged": "text"}]}
+    assert [item.model_dump() for item in removed_values(original, pruned)] == [
+        {"field": "a", "value": None},
+        {"field": "b", "value": False},
+        {"field": "c", "value": 0},
+        {"field": "nested.0.legacy.field", "value": [1, {"value": True}]},
+        {"field": "object", "value": {"value": False}},
+    ]
 
 
 @pytest.fixture
@@ -104,7 +123,14 @@ async def test_ci_preview_recheck_and_confirmed_removal(api_client, api_user, in
     assert response.status_code == 200, response.text
     preview = response.json()
     assert preview["compatible"] and preview["affected_count"] == 1
-    assert preview["removals"] == [{"id": ci_id, "name": "affected", "fields": ["legacy.field"]}]
+    assert preview["removals"] == [
+        {
+            "id": ci_id,
+            "name": "affected",
+            "fields": ["legacy.field"],
+            "values": [{"field": "legacy.field", "value": "old"}],
+        }
+    ]
     assert (await api_client.get(f"/api/v1/cis/{ci_id}")).json() == old
     assert not await updates(db, "ci", ci_id)
     response = await api_client.patch(url, json=proposed)
@@ -128,6 +154,7 @@ async def test_ci_preview_recheck_and_confirmed_removal(api_client, api_user, in
     assert response.status_code == 409, response.text
     fresh = response.json()["detail"]
     assert fresh["confirmation_token"] != preview["confirmation_token"]
+    assert fresh["removals"][0]["values"] == [{"field": "legacy.field", "value": "changed"}]
     assert (await api_client.get(url)).json()["attribute_schema"] == old_schema
     api_user.username = "schema-admin"
     response = await api_client.patch(url, json=proposed, params=confirmation(fresh))
@@ -218,6 +245,7 @@ async def test_network_schema_removal_and_key_preview(api_client, inventory, db)
     preview = (await api_client.post(f"{url}/preview", json=proposed)).json()
     assert preview["compatible"] and preview["affected_count"] == 1
     assert preview["removals"][0]["fields"] == ["rules.0.legacy"]
+    assert preview["removals"][0]["values"] == [{"field": "rules.0.legacy", "value": "old"}]
     assert not await updates(db, "relation", relation_id)
     assert (await api_client.patch(url, json=proposed)).status_code == 409
     response = await api_client.patch(url, json=proposed, params=confirmation(preview))

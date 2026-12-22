@@ -41,3 +41,18 @@
 .is-detail [role=tabpanel] { padding: 24px; color: #465e5d; }
 @media (max-width: 1150px) { .is-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767px) { .cmdb-profile { display: none; } .is-page h1 { font-size: 28px; } .is-filters { grid-template-columns: minmax(0, 1fr); padding: 16px; } .is-list-head, .is-footer { padding: 16px; } }
+.is-detail [role=tablist] { display: flex; flex-wrap: wrap; gap: 6px; }
+.is-detail [role=tab] { border-bottom-color: transparent; }
+.is-detail [role=tab][aria-selected=true] { border-bottom-color: #395e66; color: #182c2d; }
+.is-detail h2 { margin: 0 0 12px; font-size: 22px; color: #182c2d; }
+.is-composition-filters { display: grid; grid-template-columns: minmax(180px, 1.4fr) 1fr 1fr; gap: 12px; margin: 16px 0; }
+.is-composition-filters .mantine-Input-input { min-height: 44px; }
+.is-member-group { border: 1px solid #a9bfba; border-radius: 8px; margin: 12px 0; overflow: hidden; }
+.is-group-toggle { width: 100%; min-height: 44px; text-align: left; padding: 12px 16px; color: #395e66; background: #eaf2ef; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.is-detail-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.is-detail-fields dt { font-weight: 600; }
+.is-detail-fields dd { color: #182c2d; margin: 4px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 767px) { .is-composition-filters, .is-detail-fields { grid-template-columns: minmax(0, 1fr); } .is-detail [role=tabpanel], .is-detail [role=tablist] { padding: 16px; } }
+.is-conflict { border: 1px solid #a9bfba; border-radius: 8px; padding: 12px; margin: 12px 0; min-width: 0; }
+.is-conflict legend { font-weight: 600; }
+.is-conflict label { display: block; margin: 8px 0; overflow-wrap: anywhere; }
