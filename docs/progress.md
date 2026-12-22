@@ -115,4 +115,4 @@
 | [CMDB-15](https://jira.ilabudev.ru/browse/CMDB-15) — Добавить документацию архитектуры и чек-лист безопасности | Done | 2 |
 | [CMDB-24](https://jira.ilabudev.ru/browse/CMDB-24) — Детализация пользовательских историй F-01 — Реестр ИС | In Progress | 1 |
 | [CMDB-25](https://jira.ilabudev.ru/browse/CMDB-25) — ИС, CI, доступ, аудит и настройки типов | Open | 0 |
-| [CMDB-27](https://jira.ilabudev.ru/browse/CMDB-27) — P1 — завершение ИС, CI, доступа, аудита и настроек типов | In Progress | 0 |
+| [CMDB-27](https://jira.ilabudev.ru/browse/CMDB-27) — P1 — завершение ИС, CI, доступа, аудита и настроек типов | In Progress | 1 |
